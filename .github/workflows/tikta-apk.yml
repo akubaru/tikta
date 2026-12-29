@@ -22,7 +22,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21' # Robolectric needs 21 to simulate the target SDK
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v3
       - run: chmod +x gradlew
@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with:
-          java-version: '17'
+          java-version: '21' # Robolectric needs 21 to simulate the target SDK
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v3
       - run: chmod +x gradlew

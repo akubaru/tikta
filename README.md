@@ -38,7 +38,7 @@ Tikta uses its own application ID, so it can be installed alongside HeliBoard.
 
 ## Building
 
-You need JDK 17 or newer, the Android SDK and the NDK version set in `app/build.gradle.kts`.
+You need JDK 21, the Android SDK and the NDK version set in `app/build.gradle.kts`.
 
 ```sh
 ./gradlew assembleDebug          # debug APK
