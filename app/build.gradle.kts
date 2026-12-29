@@ -114,6 +114,9 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // XLinkTest checks third-party websites, their availability should not decide whether CI passes
+            if (providers.environmentVariable("CI").isPresent)
+                all { it.filter.excludeTestsMatching("helium314.keyboard.XLinkTest") }
         }
     }
 
