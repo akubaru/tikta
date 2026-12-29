@@ -9,6 +9,10 @@ Tikta does not request the internet permission, and automated release builds fai
 
 ## Features
 
+Added in Tikta:
+
+- Expressive theme with round keys that change shape while pressed. On Android 12 and newer, its colors follow the system wallpaper.
+
 Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
 
 - Suggestions, spell check and multilingual typing
@@ -23,7 +27,6 @@ See the [HeliBoard README](README-HeliBoard.md) for the full list.
 
 These features are planned and not available yet:
 
-- Rounded theme with colors that follow the system wallpaper
 - Built-in Indonesian dictionary, including informal words and abbreviations
 - Built-in glide typing using an open-source engine
 - Text templates, clipboard search and a calculator

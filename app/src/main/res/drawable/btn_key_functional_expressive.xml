@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+    Functional keys and space bar: a pill that gets corners while pressed.
+-->
+<selector xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Action keys. -->
+    <item android:state_active="true" android:state_pressed="true" android:drawable="@drawable/key_expressive_cornered" />
+    <item android:state_active="true" android:drawable="@drawable/key_expressive_pill" />
+    <!-- Empty background keys. -->
+    <item android:state_empty="true" android:state_pressed="true" android:drawable="@drawable/key_expressive_cornered" />
+    <item android:state_empty="true" android:drawable="@android:color/transparent" />
+    <!-- Other keys. -->
+    <item android:state_pressed="true" android:drawable="@drawable/key_expressive_cornered" />
+    <item android:drawable="@drawable/key_expressive_pill" />
+</selector>

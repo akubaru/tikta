@@ -1,0 +1,122 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!--
+    SPDX-License-Identifier: GPL-3.0-only
+    Tikta's default style: very round keys that change shape while pressed.
+    Based on the Rounded style, only the differences are set here.
+-->
+<resources xmlns:android="http://schemas.android.com/apk/res/android">
+    <dimen name="expressive_key_radius">14dp</dimen>
+    <fraction name="expressive_horizontal_gap">1.3%p</fraction>
+    <fraction name="expressive_vertical_gap">4.0%p</fraction>
+
+    <!-- without key borders -->
+    <style name="KeyboardTheme.Expressive" parent="KeyboardTheme.Rounded_Base">
+        <item name="keyboardStyle">@style/Keyboard.Expressive</item>
+        <item name="keyboardViewStyle">@style/KeyboardView.Expressive</item>
+        <item name="mainKeyboardViewStyle">@style/MainKeyboardView.Expressive</item>
+        <item name="emojiPalettesViewStyle">@style/EmojiPalettesView.Expressive</item>
+        <item name="clipboardHistoryViewStyle">@style/ClipboardHistoryView.Expressive</item>
+        <item name="suggestionStripViewStyle">@style/SuggestionStripView.Expressive</item>
+        <item name="popupKeysKeyboardStyle">@style/PopupKeysKeyboard.Expressive</item>
+        <item name="popupKeysKeyboardViewStyle">@style/PopupKeysKeyboardView.Expressive</item>
+        <item name="suggestionWordStyle">@style/SuggestionWord.Expressive</item>
+    </style>
+
+    <style name="Keyboard.Expressive" parent="Keyboard">
+        <!-- This should be aligned with KeyboardTheme.THEME_ID_* -->
+        <item name="themeId">Expressive</item>
+        <item name="horizontalGap">@fraction/expressive_horizontal_gap</item>
+        <item name="verticalGap">@fraction/expressive_vertical_gap</item>
+    </style>
+
+    <style name="PopupKeysKeyboard.Expressive" parent="PopupKeysKeyboard.Rounded_Base">
+        <item name="themeId">Expressive</item>
+    </style>
+
+    <style name="KeyboardView.Expressive" parent="KeyboardView.Rounded_Base">
+        <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
+        <item name="keyHintLetterPadding">5dp</item>
+    </style>
+
+    <style name="MainKeyboardView.Expressive" parent="MainKeyboardView.Rounded_Base">
+        <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
+        <item name="keyHintLetterPadding">5dp</item>
+        <item name="keyPreviewBackground">@drawable/key_preview_expressive</item>
+    </style>
+
+    <style name="EmojiPalettesView.Expressive" parent="EmojiPalettesView.Rounded_Base">
+        <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
+        <item name="keyHintLetterPadding">5dp</item>
+    </style>
+
+    <style name="ClipboardHistoryView.Expressive" parent="ClipboardHistoryView.Rounded_Base">
+        <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
+        <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
+        <item name="keyHintLetterPadding">5dp</item>
+    </style>
+
+    <style name="PopupKeysKeyboardView.Expressive" parent="PopupKeysKeyboardView.Rounded_Base">
+        <item name="android:background">@drawable/popup_panel_background_expressive</item>
+        <item name="keyBackground">@drawable/btn_key_popup_expressive</item>
+    </style>
+
+    <style name="SuggestionStripView.Expressive" parent="SuggestionStripView.Rounded_Base" />
+
+    <style name="SuggestionWord.Expressive" parent="SuggestionWord.Rounded_Base">
+        <item name="android:background">@drawable/btn_suggestion_expressive</item>
+    </style>
+
+    <!-- with key borders -->
+    <style name="KeyboardTheme.Expressive_Border" parent="KeyboardTheme.Expressive">
+        <item name="keyboardStyle">@style/Keyboard.Expressive_Border</item>
+        <item name="keyboardViewStyle">@style/KeyboardView.Expressive_Border</item>
+        <item name="mainKeyboardViewStyle">@style/MainKeyboardView.Expressive_Border</item>
+        <item name="emojiPalettesViewStyle">@style/EmojiPalettesView.Expressive_Border</item>
+        <item name="clipboardHistoryViewStyle">@style/ClipboardHistoryView.Expressive_Border</item>
+        <item name="suggestionStripViewStyle">@style/SuggestionStripView.Expressive_Border</item>
+    </style>
+
+    <style name="Keyboard.Expressive_Border" parent="Keyboard.Expressive">
+        <item name="themeId">ExpressiveBorder</item>
+    </style>
+
+    <style name="KeyboardView.Expressive_Border" parent="KeyboardView.Expressive">
+        <item name="android:background">@drawable/keyboard_background_lxx_base_border</item>
+        <item name="keyBackground">@drawable/btn_key_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_functional_expressive</item>
+        <item name="spacebarBackground">@drawable/btn_key_functional_expressive</item>
+    </style>
+
+    <style name="MainKeyboardView.Expressive_Border" parent="MainKeyboardView.Expressive">
+        <item name="android:background">@drawable/keyboard_background_lxx_base_border</item>
+        <item name="keyBackground">@drawable/btn_key_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_functional_expressive</item>
+        <item name="spacebarBackground">@drawable/btn_key_functional_expressive</item>
+    </style>
+
+    <style name="EmojiPalettesView.Expressive_Border" parent="EmojiPalettesView.Expressive">
+        <item name="android:background">@drawable/keyboard_background_lxx_base_border</item>
+        <item name="keyBackground">@drawable/btn_key_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_functional_expressive</item>
+        <item name="spacebarBackground">@drawable/btn_key_functional_expressive</item>
+        <item name="categoryPageIndicatorBackground">@color/emoji_tab_page_indicator_background_lxx_base_border</item>
+    </style>
+
+    <style name="ClipboardHistoryView.Expressive_Border" parent="ClipboardHistoryView.Expressive">
+        <item name="android:background">@drawable/keyboard_background_lxx_base_border</item>
+        <item name="keyBackground">@drawable/btn_key_expressive</item>
+        <item name="functionalKeyBackground">@drawable/btn_key_functional_expressive</item>
+        <item name="spacebarBackground">@drawable/btn_key_functional_expressive</item>
+    </style>
+
+    <style name="SuggestionStripView.Expressive_Border" parent="SuggestionStripView.Expressive">
+        <item name="android:background">@drawable/keyboard_background_lxx_base_border</item>
+    </style>
+</resources>
