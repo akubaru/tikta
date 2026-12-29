@@ -49,11 +49,15 @@ Development happens on the `tikta` branch, while `main` follows HeliBoard. The `
 
 Release builds are signed in GitHub Actions with the `TIKTA_KEYSTORE_BASE64` and `TIKTA_KEYSTORE_PASSWORD` repository secrets. Forks need their own signing key. Never commit a key to the repository.
 
+## Contributing
+
+Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
+
 ## License
 
 Tikta is licensed under the [GNU General Public License v3.0](LICENSE), like HeliBoard. Portions from the AOSP keyboard are licensed under [Apache 2.0](LICENSE-Apache-2.0).
 
-The Tikta icon is licensed under GPL-3.0. HeliBoard assets that remain in this repository keep their original licenses, including the HeliBoard icon under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0).
+The Tikta icon is licensed under GPL-3.0. The HeliBoard icon, which is still part of the Git history, is licensed under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0).
 
 ## Credits
 
