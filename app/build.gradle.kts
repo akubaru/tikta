@@ -38,6 +38,8 @@ android {
         }
     }
 
+    testBuildType = "runTests" // unit tests exist only for this build type, the CI workflows run testRunTestsUnitTest
+
     buildTypes {
         release {
             signingConfig = signingConfigs.findByName("tikta")
