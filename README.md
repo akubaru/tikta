@@ -1,36 +1,60 @@
 # Tikta
 
-Keyboard Android yang 100% offline, dibuat dari [HeliBoard](https://github.com/HeliBorg/HeliBoard) dengan fokus ke bahasa Indonesia. Tikta tidak meminta izin internet, dan setiap build otomatis gagal kalau izin itu muncul.
+Tikta is an open-source, fully offline keyboard for Android. It is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard), which is based on OpenBoard and the AOSP keyboard.
 
-Ini proyek pribadi yang terpisah dari HeliBoard. Kalau ada masalah di Tikta, jangan laporkan ke HeliBoard.
+Tikta does not request the internet permission, and automated release builds fail if that permission is ever added.
 
-## Status
+> [!NOTE]
+> Tikta is an independent project and is not affiliated with or endorsed by HeliBoard. Please report Tikta issues in this repository, not to HeliBoard.
 
-Berbasis HeliBoard 4.2. Rencana berikutnya:
+## Features
 
-1. Tema membulat dengan warna yang mengikuti wallpaper
-2. Kamus bahasa Indonesia, termasuk kata gaul dan singkatan
-3. Glide typing bawaan dengan engine open source
-4. Template teks, pencarian clipboard, dan kalkulator
+Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
 
-## Pasang
+- Suggestions, spell check and multilingual typing
+- Customizable themes, layouts and toolbar
+- Clipboard history
+- One-handed mode, split keyboard and number pad
+- Backup and restore of settings and learned words
 
-1. Buka tab **Actions**, pilih build **Tikta APK** terbaru yang berhasil di branch `tikta`, lalu unduh **Tikta-APK** (perlu login GitHub).
-2. Ekstrak ZIP-nya dan pasang APK di HP.
-3. Buka Tikta dan ikuti langkah untuk mengaktifkannya.
+See the [HeliBoard README](README-HeliBoard.md) for the full list.
 
-Tikta bisa dipasang berdampingan dengan HeliBoard.
+## Roadmap
 
-## Pengembangan
+These features are planned and not available yet:
 
-- Branch `tikta` berisi kode Tikta, sedangkan `main` mengikuti HeliBoard.
-- Yang diganti hanya `applicationId`. `namespace` dan nama package tetap `helium314.keyboard` supaya kode native tetap jalan dan update HeliBoard mudah digabung.
-- APK ditandatangani memakai secret `TIKTA_KEYSTORE_BASE64` dan `TIKTA_KEYSTORE_PASSWORD`. Jangan pernah commit kuncinya.
+- Rounded theme with colors that follow the system wallpaper
+- Built-in Indonesian dictionary, including informal words and abbreviations
+- Built-in glide typing using an open-source engine
+- Text templates, clipboard search and a calculator
 
-README asli ada di [README-HeliBoard.md](README-HeliBoard.md).
+## Installation
 
-## Lisensi dan kredit
+1. Open the [Actions](https://github.com/akubaru/tikta/actions/workflows/tikta-apk.yml) page and select the latest successful **Tikta APK** run. Downloading requires a GitHub account.
+2. Download the **Tikta-APK** artifact and extract the ZIP file.
+3. Install the APK on your device, then open Tikta and follow the setup steps.
 
-Tikta berlisensi [GPL-3.0](LICENSE), sama seperti HeliBoard. Sebagian kode berasal dari AOSP dengan lisensi [Apache 2.0](LICENSE-Apache-2.0). Ikon Tikta dibuat baru dan berlisensi GPL-3.0. Aset HeliBoard yang masih ada di repo ini tetap memakai lisensi aslinya, termasuk ikon lama ([CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0)).
+Tikta uses its own application ID, so it can be installed alongside HeliBoard.
 
-Terima kasih untuk HeliBoard, OpenBoard, AOSP, dan semua kontributornya.
+## Building
+
+You need JDK 17 or newer, the Android SDK and the NDK version set in `app/build.gradle.kts`.
+
+```sh
+./gradlew assembleDebug          # debug APK
+./gradlew testRunTestsUnitTest   # unit tests
+```
+
+Development happens on the `tikta` branch, while `main` follows HeliBoard. The `helium314.keyboard` namespace and package names are kept on purpose, because native code depends on them and it keeps upstream changes easy to merge.
+
+Release builds are signed in GitHub Actions with the `TIKTA_KEYSTORE_BASE64` and `TIKTA_KEYSTORE_PASSWORD` repository secrets. Forks need their own signing key. Never commit a key to the repository.
+
+## License
+
+Tikta is licensed under the [GNU General Public License v3.0](LICENSE), like HeliBoard. Portions from the AOSP keyboard are licensed under [Apache 2.0](LICENSE-Apache-2.0).
+
+The Tikta icon is licensed under GPL-3.0. HeliBoard assets that remain in this repository keep their original licenses, including the HeliBoard icon under [CC BY-SA 4.0](LICENSE-CC-BY-SA-4.0).
+
+## Credits
+
+Tikta is built on the work of [HeliBoard](https://github.com/HeliBorg/HeliBoard), [OpenBoard](https://github.com/openboard-team/openboard), the [AOSP keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/) and all of their contributors.
