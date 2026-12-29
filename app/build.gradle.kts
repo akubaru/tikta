@@ -10,11 +10,13 @@ android {
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "helium314.keyboard"
+        // only the id differs from HeliBoard: namespace and packages stay, because JNI and upstream merges rely on them
+        applicationId = "io.github.akubaru.tikta"
         minSdk = 21
         targetSdk = 37
-        versionCode = 4201
-        versionName = "4.2"
+        // stay below the next HeliBoard versionCode (4301 for 4.3), settings upgrades compare against it
+        versionCode = 4202
+        versionName = "4.2-tikta1"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -22,8 +24,23 @@ android {
         proguardFiles(getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro")
     }
 
+    // set by .github/workflows/tikta-apk.yml from repository secrets, without it release APKs are unsigned
+    val keystorePath = providers.environmentVariable("TIKTA_KEYSTORE_FILE").orNull
+    val keystorePassword = providers.environmentVariable("TIKTA_KEYSTORE_PASSWORD").orNull
+    signingConfigs {
+        if (!keystorePath.isNullOrEmpty()) {
+            create("tikta") {
+                storeFile = file(keystorePath)
+                storePassword = keystorePassword
+                keyAlias = "tikta"
+                keyPassword = keystorePassword
+            }
+        }
+    }
+
     buildTypes {
         release {
+            signingConfig = signingConfigs.findByName("tikta")
             isMinifyEnabled = true
             isShrinkResources = false
             isDebuggable = false
@@ -66,7 +83,7 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "HeliBoard_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    output.outputFileName = "Tikta_${defaultConfig.versionName}-${variant.buildType}.apk"
                 }
             }
         }
