@@ -5,6 +5,9 @@ package helium314.keyboard.latin.utils
 import android.content.Context
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
@@ -17,10 +20,31 @@ import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.settings.dialogs.ConfirmationDialog
+import helium314.keyboard.settings.screens.getUserAndInternalDictionaries
 import java.io.File
 import java.util.Locale
 
 private val INDONESIAN = "id".constructLocale()
+
+/** Changes when the user adds or removes a dictionary, so the settings can show the current state */
+var dictionaryChanges by mutableIntStateOf(0)
+
+class DownloadableDictionary(val type: String, val name: String, val link: String)
+
+fun getDownloadableDictionaries(locale: Locale, context: Context) = getKnownDictionariesForLocale(locale, context)
+    .map { (name, link) -> DownloadableDictionary(name.substringBefore(": "), name.substringAfter(": "), link) }
+
+/** locales in [all] that are used in an enabled language, or that have a dictionary added by the user */
+fun getUsedDictionaryLocales(all: Collection<Locale>, context: Context): List<Locale> {
+    val enabled = SubtypeSettings.getEnabledSubtypes(true)
+        .flatMap { listOf(it.locale()) + getSecondaryLocales(it.extraValue) }.distinct()
+    // only use other regions if there is no exact match
+    val used = enabled.flatMapTo(LinkedHashSet()) { locale ->
+        all.filter { it == locale }.ifEmpty { all.filter { it.language == locale.language } }
+    }
+    all.filterTo(used) { getUserAndInternalDictionaries(context, it).first.isNotEmpty() }
+    return used.toList()
+}
 
 /** locales without dictionary that should be shown anyway, so the user can find and download a dictionary */
 fun getMissingDictionaryLocales(context: Context, available: Collection<Locale>): List<Locale> {

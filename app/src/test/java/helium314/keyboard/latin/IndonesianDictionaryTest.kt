@@ -6,9 +6,12 @@ import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.latin.common.Links
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.makedict.DictIO
+import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.getDictionaryLocales
+import helium314.keyboard.latin.utils.getDownloadableDictionaries
 import helium314.keyboard.latin.utils.getKnownDictionariesForLocale
 import helium314.keyboard.latin.utils.getMissingDictionaryLocales
+import helium314.keyboard.latin.utils.getUsedDictionaryLocales
 import org.junit.Assume.assumeTrue
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -51,5 +54,33 @@ class IndonesianDictionaryTest {
         assertTrue(getMissingDictionaryLocales(context, listOf(indonesian)).none { it.language == indonesian.language })
         // the link needs to match the file in the repository
         assertTrue(Links.INDONESIAN_DICTIONARY.endsWith("/tikta/${dictFile.path.substringAfter("../")}"))
+    }
+
+    @Test fun everyDictionaryIsListed() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val indonesian = "id".constructLocale()
+        val all = getDictionaryLocales(context) + indonesian
+        val used = getUsedDictionaryLocales(all, context)
+        assertEquals(used.size, used.toSet().size)
+        assertTrue(all.containsAll(used))
+        assertTrue(indonesian !in used) // neither enabled, nor added by the user
+
+        val dir = File(DictionaryInfoUtils.getCacheDirectoryForLocale(indonesian, context)!!)
+        val file = File(dir, "main_" + DictionaryInfoUtils.USER_DICTIONARY_SUFFIX)
+        dictFile.copyTo(file, true)
+        try {
+            assertTrue(indonesian in getDictionaryLocales(context))
+            assertTrue(indonesian in getUsedDictionaryLocales(all, context))
+        } finally {
+            file.delete()
+        }
+    }
+
+    @Test fun downloadableDictionariesHaveTypeAndName() {
+        val context = ApplicationProvider.getApplicationContext<Application>()
+        val dicts = getDownloadableDictionaries("id".constructLocale(), context)
+        assertEquals(setOf("main", "emoji"), dicts.map { it.type }.toSet())
+        assertEquals(Links.INDONESIAN_DICTIONARY, dicts.first().link)
+        assertTrue(dicts.all { it.name.isNotBlank() && ": " !in it.name && it.link.endsWith(".dict") })
     }
 }

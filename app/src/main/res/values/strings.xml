@@ -1370,4 +1370,14 @@ New dictionary:
     <string name="app_language_system">Same as device</string>
     <string name="dictionary_not_installed">Not installed, tap to download</string>
     <string name="dictionary_download_hint">Tap a dictionary to download it in your browser. Then come back here and select the file using \"%s\".</string>
+    <string name="dictionary_my_languages">My languages</string>
+    <string name="dictionary_add_more">Add dictionary</string>
+    <string name="dictionary_from_file_summary">Select a downloaded .dict file</string>
+    <string name="dictionary_other_built_in">Other built-in dictionaries</string>
+    <string name="dictionary_other_built_in_summary">Languages: %d</string>
+    <string name="dictionary_type_main">Word suggestions</string>
+    <string name="dictionary_type_emoji">Emoji search</string>
+    <string name="dictionary_installed">Installed</string>
+    <string name="dictionary_built_in">Built-in</string>
+    <string name="dictionary_download_again">Download again or replace</string>
 </resources>

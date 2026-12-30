@@ -524,4 +524,14 @@
     <string name="spell_check_suggestions_summary">Tampilkan saran saat memilih kata bergaris bawah merah. Aplikasi ini harus menjadi pemeriksa ejaan bawaan.</string>
     <string name="dictionary_not_installed">Belum dipasang, ketuk untuk mengunduh</string>
     <string name="dictionary_download_hint">Ketuk kamus untuk mengunduhnya lewat browser. Setelah itu kembali ke sini dan pilih filenya lewat \"%s\".</string>
+    <string name="dictionary_my_languages">Bahasa saya</string>
+    <string name="dictionary_add_more">Tambah kamus</string>
+    <string name="dictionary_from_file_summary">Pilih file .dict yang sudah diunduh</string>
+    <string name="dictionary_other_built_in">Kamus bawaan lainnya</string>
+    <string name="dictionary_other_built_in_summary">%d bahasa</string>
+    <string name="dictionary_type_main">Saran kata</string>
+    <string name="dictionary_type_emoji">Pencarian emoji</string>
+    <string name="dictionary_installed">Terpasang</string>
+    <string name="dictionary_built_in">Bawaan aplikasi</string>
+    <string name="dictionary_download_again">Unduh ulang atau ganti</string>
 </resources>
