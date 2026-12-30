@@ -246,7 +246,7 @@
     <string name="backup_to_downloads_summary">Saved in %s. Contains settings, learned words and clipboard history.</string>
     <!-- Backup dialog: select the file location -->
     <string name="backup_choose_location">Choose where to save…</string>
-    <string name="restore_summary">Overwrites current settings and data</string>
+    <string name="restore_summary">Overwrites current settings and data. The key stored on this device is used automatically, the key file is only needed after reinstalling or on another device.</string>
     <!-- Messages when a backup is saved successfully, %s is replaced by the file path -->
     <string name="backup_saved">Backup saved</string>
     <string name="backup_saved_to">Backup saved: %s</string>
@@ -1338,4 +1338,19 @@ New dictionary:
     <string name="gesture_data_swipe_o_scope">Tool for visualizing gesture data: &lt;a href=%s&gt;Swipe-O-Scope&lt;/a&gt;</string>
 
     <!-- new strings should go above the section for gesture data gathering -->
+    <!-- About screen of Tikta -->
+    <string name="about_slogan">Offline and open-source keyboard</string>
+    <string name="about_privacy">Fully offline</string>
+    <string name="about_privacy_description">Tikta has no internet permission, so it can\'t send what you type. Tap to check the app\'s permissions.</string>
+    <string name="about_category_help">Help</string>
+    <string name="about_guide">User guide</string>
+    <string name="about_guide_description">HeliBoard wiki, most of it also applies to Tikta</string>
+    <string name="about_report_issue">Report a problem or suggest a feature</string>
+    <string name="about_report_issue_description">Opens the issue list on GitHub</string>
+    <string name="about_save_log_description">For problem reports. May contain private data, check it before sharing.</string>
+    <string name="about_category_project">Project</string>
+    <string name="about_source_code">Source code</string>
+    <string name="about_source_code_description">github.com/akubaru/tikta</string>
+    <string name="about_credits">Credits</string>
+    <string name="about_credits_description">Tikta is built on HeliBoard, OpenBoard and the Android (AOSP) keyboard. Thanks to everyone who contributed to them!</string>
 </resources>

@@ -419,7 +419,7 @@
     <string name="backup_to_downloads">Simpan cadangan di perangkat ini</string>
     <string name="backup_to_downloads_summary">Disimpan di %s. Berisi pengaturan, kata yang dipelajari, dan riwayat papan klip.</string>
     <string name="backup_choose_location">Pilih lokasi penyimpanan…</string>
-    <string name="restore_summary">Menimpa pengaturan dan data saat ini</string>
+    <string name="restore_summary">Menimpa pengaturan dan data saat ini. Kunci yang tersimpan di perangkat ini dipakai otomatis, file kunci hanya diminta setelah pasang ulang atau di HP lain.</string>
     <string name="backup_saved">Cadangan disimpan</string>
     <string name="backup_saved_to">Cadangan disimpan: %s</string>
     <string name="backup_save_key">Simpan file kunci</string>
@@ -468,4 +468,18 @@
     <string name="search_field_placeholder">Cari</string>
     <string name="ask_later">Tanya saya nanti</string>
     <string name="spell_check_suggestions">Tampilkan saran pengecekan ejaan</string>
+    <string name="about_slogan">Keyboard offline dan sumber terbuka</string>
+    <string name="about_privacy">Sepenuhnya offline</string>
+    <string name="about_privacy_description">Tikta tidak punya izin internet, jadi tidak bisa mengirim apa yang kamu ketik. Ketuk untuk mengecek izin aplikasi.</string>
+    <string name="about_category_help">Bantuan</string>
+    <string name="about_guide">Panduan penggunaan</string>
+    <string name="about_guide_description">Wiki HeliBoard, sebagian besar juga berlaku untuk Tikta</string>
+    <string name="about_report_issue">Laporkan masalah atau usulkan fitur</string>
+    <string name="about_report_issue_description">Membuka daftar laporan di GitHub</string>
+    <string name="about_save_log_description">Untuk laporan masalah. Bisa berisi data pribadi, cek dulu sebelum dibagikan.</string>
+    <string name="about_category_project">Proyek</string>
+    <string name="about_source_code">Kode sumber</string>
+    <string name="about_source_code_description">github.com/akubaru/tikta</string>
+    <string name="about_credits">Kredit</string>
+    <string name="about_credits_description">Tikta dibangun di atas HeliBoard, OpenBoard, dan keyboard Android (AOSP). Terima kasih untuk semua kontributornya!</string>
 </resources>
