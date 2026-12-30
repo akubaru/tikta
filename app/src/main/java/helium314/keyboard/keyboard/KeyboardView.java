@@ -38,6 +38,7 @@ import helium314.keyboard.latin.common.StringUtilsKt;
 import helium314.keyboard.latin.settings.Settings;
 import helium314.keyboard.latin.suggestions.MoreSuggestions;
 import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
+import helium314.keyboard.latin.utils.ToolbarKey;
 import helium314.keyboard.latin.utils.TypefaceUtils;
 
 import java.util.HashSet;
@@ -434,6 +435,8 @@ public class KeyboardView extends View {
                     paint.setColor(mColors.get(ColorType.EMOJI_KEY_TEXT));
                 else if (this instanceof PopupKeysKeyboardView)
                     paint.setColor(mColors.get(ColorType.POPUP_KEY_TEXT));
+                else if (hasSpecialForeground(key))
+                    paint.setColor(mColors.getFunctionalKeyForeground());
                 else
                     paint.setColor(key.selectTextColor(params));
                 // Set a drop shadow for the text if the shadow radius is positive value.
@@ -460,7 +463,7 @@ public class KeyboardView extends View {
                         : key.getHintIcon(keyboard.mIconsSet, params.mAnimAlpha);
         if (hintLabel != null && mShowsHints) {
             paint.setTextSize(key.selectHintTextSize(params) * mHintFontSizeMultiplier);
-            paint.setColor(key.selectHintTextColor(params));
+            paint.setColor(hasSpecialForeground(key) ? mColors.getFunctionalKeyForeground() : key.selectHintTextColor(params));
             // TODO: Should add a way to specify type face for hint letters
             paint.setTypeface(KeyboardTypeface.resolve(hintLabel, Typeface.DEFAULT_BOLD));
             blendAlpha(paint, params.mAnimAlpha);
@@ -526,8 +529,11 @@ public class KeyboardView extends View {
             float adjustmentY = isFunctionalKeyAndRoundedStyle
                                       ? iconSize * 0.5f
                                       : params.mHintLabelVerticalAdjustment * iconSize;
-            hintIcon.setColorFilter(key.selectHintTextColor(params), PorterDuff.Mode.MULTIPLY);
+            hintIcon.setColorFilter(hasSpecialForeground(key) ? mColors.getFunctionalKeyForeground() : key.selectHintTextColor(params), PorterDuff.Mode.MULTIPLY);
             drawIcon(canvas, hintIcon, (int)hintX, (int)(hintBaseline + adjustmentY), iconSize, iconSize);
+        } else if (mShowsHints && KeyboardTheme.STYLE_EXPRESSIVE.equals(mColors.getThemeStyle())
+                        && keyboard != null && key.isCommaWithEmojiPopup()) {
+            drawEmojiHint(key, canvas, params, keyboard);
         } else if (key.getPopupKeys() != null && ! key.hasNoPanelAutoPopupKey()
                         && (key.hasActionKeyBackground() || key.getBackgroundType() == Key.BACKGROUND_TYPE_FUNCTIONAL)) {
             drawKeyPopupHint(key, canvas, paint, params);
@@ -548,6 +554,20 @@ public class KeyboardView extends View {
         }
     }
 
+    private boolean hasSpecialForeground(@NonNull final Key key) {
+        return key.hasFunctionalBackground() && mColors.getFunctionalKeyForeground() != null;
+    }
+
+    // Draw a small emoji icon above the comma.
+    private void drawEmojiHint(@NonNull final Key key, @NonNull final Canvas canvas,
+            @NonNull final KeyDrawParams params, @NonNull final Keyboard keyboard) {
+        final Drawable icon = keyboard.mIconsSet.getIconDrawable(ToolbarKey.EMOJI.name());
+        if (icon == null) return;
+        final int size = (int) (key.selectHintTextSize(params) * mHintFontSizeMultiplier * 1.15f);
+        setKeyIconColor(key, icon, keyboard);
+        drawIcon(canvas, icon, (key.getDrawWidth() - size) / 2, (int) (key.getHeight() * 0.18f), size, size);
+    }
+
     // Draw popup hint "..." at the center or bottom right corner of the key, depending on style.
     protected void drawKeyPopupHint(@NonNull final Key key, @NonNull final Canvas canvas,
             @NonNull final Paint paint, @NonNull final KeyDrawParams params) {
@@ -561,7 +581,7 @@ public class KeyboardView extends View {
         final float hintBaseline = paint.ascent();
         paint.setTypeface(params.mTypeface);
         paint.setTextSize(params.mHintLetterSize);
-        paint.setColor(params.mHintLabelColor);
+        paint.setColor(hasSpecialForeground(key) ? mColors.getFunctionalKeyForeground() : params.mHintLabelColor);
         paint.setTextAlign(Align.CENTER);
         if (KeyboardTheme.hasPillKeys(mColors.getThemeStyle())) {
             if (key.getBackgroundType() == Key.BACKGROUND_TYPE_SPACEBAR)
@@ -639,6 +659,8 @@ public class KeyboardView extends View {
     private void setKeyIconColor(Key key, Drawable icon, Keyboard keyboard) {
         if (key.hasActionKeyBackground()) {
             mColors.setColor(icon, ColorType.ACTION_KEY_ICON);
+        } else if (hasSpecialForeground(key)) {
+            icon.setColorFilter(mColors.getFunctionalKeyForeground(), PorterDuff.Mode.SRC_IN);
         } else if (key.isShift() && keyboard != null) {
             if (keyboard.mId.getElement().isAlphabetShifted())
                 mColors.setColor(icon, ColorType.SHIFT_KEY_ICON);

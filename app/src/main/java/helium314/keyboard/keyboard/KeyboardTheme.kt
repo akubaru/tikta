@@ -95,12 +95,14 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         const val KEY_SHAPE_ROUND = "round"
         const val KEY_SHAPE_SOFT = "soft"
         const val KEY_SHAPE_SQUARE = "square"
+        const val KEY_SHAPE_MIXED = "mixed"
 
         /** adjusts the corners of the keys, this only affects [STYLE_EXPRESSIVE] */
         @JvmStatic
         fun applyKeyShape(themeContext: Context) {
             val shape = when (themeContext.prefs().getString(Settings.PREF_KEY_SHAPE, Defaults.PREF_KEY_SHAPE)) {
                 KEY_SHAPE_SOFT -> R.style.ExpressiveKeyShape_Soft
+                KEY_SHAPE_MIXED -> R.style.ExpressiveKeyShape_Mixed
                 KEY_SHAPE_SQUARE -> R.style.ExpressiveKeyShape_Square
                 else -> return // already set in the theme
             }
@@ -178,7 +180,8 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && themeStyle == STYLE_EXPRESSIVE)
-                        ExpressiveColors(context, hasBorders, backgroundImage)
+                        ExpressiveColors(context, hasBorders, backgroundImage,
+                            prefs.getBoolean(Settings.PREF_CONTRAST_FUNCTIONAL_KEYS, Defaults.PREF_CONTRAST_FUNCTIONAL_KEYS))
                     else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
                     else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
                 }

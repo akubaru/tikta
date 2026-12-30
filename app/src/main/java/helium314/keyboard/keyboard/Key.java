@@ -905,6 +905,9 @@ public class Key implements Comparable<Key> {
             return pressed ? mPressedState : mReleasedState;
         }
 
+        // functional key for switching between letters and symbols, only the Expressive style has a separate background
+        public static final KeyBackgroundState LAYOUT_SWITCH = new KeyBackgroundState(android.R.attr.state_single);
+
         public static final KeyBackgroundState[] STATES = {
             // 0: BACKGROUND_TYPE_EMPTY
             new KeyBackgroundState(android.R.attr.state_empty),
@@ -939,7 +942,9 @@ public class Key implements Comparable<Key> {
         } else {
             background = keyBackground;
         }
-        final int[] state = KeyBackgroundState.STATES[mBackgroundType].getState(mPressed || mLocked);
+        final KeyBackgroundState backgroundState = isLayoutSwitchKey() && hasFunctionalBackground()
+                ? KeyBackgroundState.LAYOUT_SWITCH : KeyBackgroundState.STATES[mBackgroundType];
+        final int[] state = backgroundState.getState(mPressed || mLocked);
         background.setState(state);
         return background;
     }
@@ -948,6 +953,19 @@ public class Key implements Comparable<Key> {
         if (!hasActionKeyBackground()) return false;
         // only use the special action key popups for action colored keys, and only for icon popups
         return ArraysKt.none(getPopupKeys(), (key) -> key.mIconName == null);
+    }
+
+    private boolean isLayoutSwitchKey() {
+        return mCode == KeyCode.SYMBOL_ALPHA || mCode == KeyCode.SYMBOL || mCode == KeyCode.ALPHA;
+    }
+
+    /** whether this is the comma key, and the emoji view can be opened by long-pressing it */
+    public boolean isCommaWithEmojiPopup() {
+        if (mCode != ',' || !hasFunctionalBackground() || mPopupKeys == null) return false;
+        for (final PopupKeySpec popupKey : mPopupKeys) {
+            if (popupKey.mCode == KeyCode.EMOJI) return true;
+        }
+        return false;
     }
 
     public boolean hasFunctionalBackground() {

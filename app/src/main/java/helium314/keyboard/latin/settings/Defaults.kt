@@ -46,6 +46,7 @@ object Defaults {
     private const val DEFAULT_SIZE_SCALE = 1.0f // 100%
     const val PREF_THEME_STYLE = KeyboardTheme.STYLE_EXPRESSIVE
     const val PREF_KEY_SHAPE = KeyboardTheme.KEY_SHAPE_ROUND
+    const val PREF_CONTRAST_FUNCTIONAL_KEYS = false
     fun PREF_ICON_STYLE(prefs: SharedPreferences) = prefs.getString(Settings.PREF_THEME_STYLE, PREF_THEME_STYLE)!!
         .let { if (it == KeyboardTheme.STYLE_EXPRESSIVE) KeyboardTheme.STYLE_ROUNDED else it }
     const val PREF_ACCENT_SHIFTED_ICON = false

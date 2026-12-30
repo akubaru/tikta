@@ -1363,4 +1363,7 @@ New dictionary:
     <string name="key_shape_round">Round</string>
     <string name="key_shape_soft">Slightly round</string>
     <string name="key_shape_square">Square</string>
+    <string name="key_shape_mixed">Mixed</string>
+    <string name="contrast_functional_keys">High contrast functional keys</string>
+    <string name="contrast_functional_keys_summary">Only with key borders and dynamic colors</string>
 </resources>

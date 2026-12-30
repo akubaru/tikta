@@ -5,8 +5,8 @@
 -->
 <selector xmlns:android="http://schemas.android.com/apk/res/android">
     <!-- Action keys. -->
-    <item android:state_active="true" android:state_pressed="true" android:drawable="@drawable/key_expressive_functional_pressed" />
-    <item android:state_active="true" android:drawable="@drawable/key_expressive_functional" />
+    <item android:state_active="true" android:state_pressed="true" android:drawable="@drawable/key_expressive_accented_pressed" />
+    <item android:state_active="true" android:drawable="@drawable/key_expressive_accented" />
     <!-- Empty background keys. -->
     <item android:state_empty="true" android:state_pressed="true" android:drawable="@drawable/key_expressive_pressed" />
     <item android:state_empty="true" android:drawable="@android:color/transparent" />

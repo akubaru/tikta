@@ -62,6 +62,9 @@ fun AppearanceScreen(
         Settings.PREF_THEME_STYLE,
         if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == KeyboardTheme.STYLE_EXPRESSIVE)
             Settings.PREF_KEY_SHAPE else null,
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+            && prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == KeyboardTheme.STYLE_EXPRESSIVE)
+            Settings.PREF_CONTRAST_FUNCTIONAL_KEYS else null,
         Settings.PREF_ICON_STYLE,
         Settings.PREF_ACCENT_SHIFTED_ICON,
         Settings.PREF_CUSTOM_ICON_NAMES,
@@ -133,8 +136,12 @@ fun createAppearanceSettings(context: Context) = listOf(
             stringResource(R.string.key_shape_round) to KeyboardTheme.KEY_SHAPE_ROUND,
             stringResource(R.string.key_shape_soft) to KeyboardTheme.KEY_SHAPE_SOFT,
             stringResource(R.string.key_shape_square) to KeyboardTheme.KEY_SHAPE_SQUARE,
+            stringResource(R.string.key_shape_mixed) to KeyboardTheme.KEY_SHAPE_MIXED,
         )
         ListPreference(setting, items, Defaults.PREF_KEY_SHAPE) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
+    },
+    Setting(context, Settings.PREF_CONTRAST_FUNCTIONAL_KEYS, R.string.contrast_functional_keys, R.string.contrast_functional_keys_summary) {
+        SwitchPreference(it, Defaults.PREF_CONTRAST_FUNCTIONAL_KEYS) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_ICON_STYLE, R.string.icon_style) { setting ->
         val ctx = LocalContext.current

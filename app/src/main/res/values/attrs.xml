@@ -404,5 +404,8 @@
     <attr name="expressiveFunctionalKeyRadius" format="dimension" />
     <attr name="expressivePressedFunctionalKeyRadius" format="dimension" />
     <attr name="expressivePanelRadius" format="dimension" />
+    <attr name="expressiveAccentedKeyRadius" format="dimension" />
+    <attr name="expressivePressedAccentedKeyRadius" format="dimension" />
+    <attr name="expressiveVerticalGap" format="fraction" />
     <attr name="expressiveHintPadding" format="dimension" />
 </resources>

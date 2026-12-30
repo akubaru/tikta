@@ -491,4 +491,7 @@
     <string name="key_shape_round">Bulat</string>
     <string name="key_shape_soft">Sedikit membulat</string>
     <string name="key_shape_square">Kotak</string>
+    <string name="key_shape_mixed">Campuran</string>
+    <string name="contrast_functional_keys">Tombol fungsi kontras</string>
+    <string name="contrast_functional_keys_summary">Hanya dengan batas tombol dan warna dinamis</string>
 </resources>

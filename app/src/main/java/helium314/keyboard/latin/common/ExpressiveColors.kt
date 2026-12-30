@@ -27,13 +27,14 @@ import helium314.keyboard.latin.common.ColorType.*
 class ExpressiveColors private constructor(
     private val palette: Palette,
     private val base: DefaultColors,
-    hasBackgroundImage: Boolean
+    hasBackgroundImage: Boolean,
+    contrastFunctionalKeys: Boolean
 ) : Colors by base {
 
-    constructor(context: Context, hasKeyBorders: Boolean, backgroundImage: Drawable? = null)
-            : this(Palette.read(context), hasKeyBorders, backgroundImage)
+    constructor(context: Context, hasKeyBorders: Boolean, backgroundImage: Drawable? = null, contrastFunctionalKeys: Boolean = false)
+            : this(Palette.read(context), hasKeyBorders, backgroundImage, contrastFunctionalKeys && hasKeyBorders)
 
-    private constructor(palette: Palette, hasKeyBorders: Boolean, backgroundImage: Drawable?) : this(
+    private constructor(palette: Palette, hasKeyBorders: Boolean, backgroundImage: Drawable?, contrastFunctionalKeys: Boolean) : this(
         palette,
         DefaultColors(
             themeStyle = STYLE_EXPRESSIVE,
@@ -48,13 +49,20 @@ class ExpressiveColors private constructor(
             spaceBarText = palette.hint,
             keyboardBackground = backgroundImage
         ),
-        backgroundImage != null
+        backgroundImage != null,
+        contrastFunctionalKeys
     )
+
+    override val functionalKeyForeground = if (contrastFunctionalKeys) palette.contrastForeground else null
+    private val functionalKeyBackground = if (contrastFunctionalKeys) palette.contrastKey else palette.functionalKey
 
     private val stateLists = mapOf(
         KEY_BACKGROUND to pressedStateList(palette.pressedKey, if (base.hasKeyBorders) palette.key else Color.TRANSPARENT),
         FUNCTIONAL_KEY_BACKGROUND to
-                pressedStateList(palette.pressedKey, if (base.hasKeyBorders) palette.functionalKey else Color.TRANSPARENT),
+                pressedStateList(
+                    if (contrastFunctionalKeys) palette.pressedContrastKey else palette.pressedKey,
+                    if (base.hasKeyBorders) functionalKeyBackground else Color.TRANSPARENT
+                ),
         SPACE_BAR_BACKGROUND to pressedStateList(palette.pressedKey, palette.key),
         POPUP_KEYS_BACKGROUND to pressedStateList(palette.pressedPopupKey, palette.functionalKey),
         KEY_PREVIEW_BACKGROUND to pressedStateList(palette.functionalKey, palette.functionalKey),
@@ -67,6 +75,8 @@ class ExpressiveColors private constructor(
     override fun get(color: ColorType) = when (color) {
         ACTION_KEY_ICON -> palette.onAccent
         POPUP_KEYS_BACKGROUND, KEY_PREVIEW_BACKGROUND -> palette.functionalKey
+        FUNCTIONAL_KEY_TEXT -> functionalKeyForeground ?: base.get(color)
+        FUNCTIONAL_KEY_BACKGROUND -> functionalKeyBackground
         else -> base.get(color)
     }
 
@@ -107,7 +117,10 @@ class ExpressiveColors private constructor(
         val pressedKey: Int,
         val pressedPopupKey: Int,
         val text: Int,
-        val hint: Int
+        val hint: Int,
+        val contrastKey: Int,
+        val pressedContrastKey: Int,
+        val contrastForeground: Int
     ) {
         companion object {
             fun read(context: Context): Palette {
@@ -122,7 +135,11 @@ class ExpressiveColors private constructor(
                     pressedKey = color(system_accent2_600),
                     pressedPopupKey = color(system_accent2_500),
                     text = color(system_neutral1_50),
-                    hint = color(system_neutral2_300)
+                    hint = color(system_neutral2_300),
+                    // darker than the action key, large bright areas would be unpleasant in the dark
+                    contrastKey = color(system_accent1_700),
+                    pressedContrastKey = color(system_accent1_600),
+                    contrastForeground = color(system_accent1_50)
                 ) else Palette(
                     accent = color(system_accent1_600),
                     onAccent = color(system_accent1_0),
@@ -133,7 +150,10 @@ class ExpressiveColors private constructor(
                     pressedKey = ColorUtils.blendARGB(color(system_accent2_200), color(system_accent2_300), 0.3f),
                     pressedPopupKey = color(system_accent2_300),
                     text = color(system_neutral1_900),
-                    hint = color(system_neutral2_600)
+                    hint = color(system_neutral2_600),
+                    contrastKey = color(system_accent1_600),
+                    pressedContrastKey = color(system_accent1_700),
+                    contrastForeground = color(system_accent1_0)
                 )
             }
         }
