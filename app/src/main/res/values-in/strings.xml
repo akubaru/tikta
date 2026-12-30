@@ -416,6 +416,12 @@
     <string name="prefs_emoji_key_fit">Menskala ukuran tombol emoji dengan ukuran font</string>
     <string name="autospace_after_suggestion">Spasi otomatis setelah memilih saran</string>
     <string name="backup_restored">Cadangan dipulihkan</string>
+    <string name="backup_to_downloads">Simpan cadangan di perangkat ini</string>
+    <string name="backup_to_downloads_summary">Disimpan di %s. Berisi pengaturan, kata yang dipelajari, dan riwayat papan klip.</string>
+    <string name="backup_choose_location">Pilih lokasi penyimpanan…</string>
+    <string name="restore_summary">Menimpa pengaturan dan data saat ini</string>
+    <string name="backup_saved">Cadangan disimpan</string>
+    <string name="backup_saved_to">Cadangan disimpan: %s</string>
     <string name="use_apps_dict">Cari nama aplikasi</string>
     <string name="use_apps_dict_summary">Gunakan nama aplikasi yang terinstal untuk saran dan koreksi</string>
     <string name="backspace_reverts_autocorrect">Backspace mengembalikan koreksi otomatis</string>

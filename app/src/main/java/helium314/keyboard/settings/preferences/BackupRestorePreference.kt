@@ -1,12 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.preferences
 
+import android.content.ContentValues
+import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import android.os.Looper
+import android.os.Build
+import android.provider.MediaStore
 import android.widget.Toast
-import androidx.activity.compose.ManagedActivityResultLauncher
-import androidx.activity.result.ActivityResult
+import androidx.annotation.DrawableRes
+import androidx.annotation.RequiresApi
+import androidx.compose.foundation.layout.Column
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -32,12 +36,14 @@ import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.protectedPrefs
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
-import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import helium314.keyboard.settings.dialogs.InfoDialog
+import helium314.keyboard.settings.dialogs.ThreeButtonAlertDialog
 import helium314.keyboard.settings.filePicker
 import kotlinx.serialization.json.Json
 import java.io.File
 import java.io.FileInputStream
+import java.io.IOException
+import java.io.InputStream
 import java.io.OutputStream
 import java.text.SimpleDateFormat
 import java.util.Calendar
@@ -52,36 +58,71 @@ import helium314.keyboard.latin.transferOldPinnedClips
 import helium314.keyboard.latin.utils.IntentUtils
 
 @Composable
-fun BackupRestorePreference(setting: Setting) {
+fun BackupRestorePreference(setting: Setting) = BackupRestorePreference(setting.title)
+
+@Composable
+fun BackupRestorePreference(name: String, @DrawableRes icon: Int? = null) {
     var showDialog by rememberSaveable { mutableStateOf(false) }
     val ctx = LocalContext.current
     var error: String? by rememberSaveable { mutableStateOf(null) }
-    val backupLauncher = backupLauncher { error = it }
-    val restoreLauncher = restoreLauncher { error = it }
-    Preference(name = setting.title, onClick = { showDialog = true })
+    val backupLauncher = filePicker { uri ->
+        error = runInBackground {
+            (ctx.contentResolver.openOutputStream(uri) ?: throw IOException("can't open file")).use { writeBackup(ctx, it) }
+        }?.let { "b$it" }
+        if (error == null)
+            Toast.makeText(ctx, ctx.getString(R.string.backup_saved), Toast.LENGTH_LONG).show()
+    }
+    val restoreLauncher = filePicker { uri ->
+        error = runInBackground {
+            (ctx.contentResolver.openInputStream(uri) ?: throw IOException("can't open file")).use { restoreBackup(ctx, it) }
+        }?.let { "r$it" }
+        onRestoreFinished(ctx)
+        if (error == null)
+            Toast.makeText(ctx, ctx.getString(R.string.backup_restored), Toast.LENGTH_LONG).show()
+    }
+    Preference(name = name, onClick = { showDialog = true }, icon = icon)
     if (showDialog) {
-        ConfirmationDialog(
+        ThreeButtonAlertDialog(
             onDismissRequest = { showDialog = false },
+            onConfirmed = { },
+            confirmButtonText = null,
+            scrollContent = true,
             title = { Text(stringResource(R.string.backup_restore_title)) },
-            content = { Text(stringResource(R.string.backup_restore_message)) },
-            confirmButtonText = stringResource(R.string.button_backup),
-            neutralButtonText = stringResource(R.string.button_restore),
-            onNeutral = {
-                showDialog = false
-                val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
-                    .setAction(Intent.ACTION_OPEN_DOCUMENT)
-                restoreLauncher.launch(intent)
-            },
-            onConfirmed = {
-                val currentDate = SimpleDateFormat("yyyy-MM-dd", Locale.getDefault()).format(Calendar.getInstance().time)
-                val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
-                    .setAction(Intent.ACTION_CREATE_DOCUMENT)
-                    .putExtra(
-                        Intent.EXTRA_TITLE,
-                        ctx.getString(R.string.english_ime_name)
-                            .replace(" ", "_") + "_backup_$currentDate.zip"
+            content = {
+                Column {
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q)
+                        Preference(
+                            name = stringResource(R.string.backup_to_downloads),
+                            description = stringResource(R.string.backup_to_downloads_summary, BACKUP_FOLDER),
+                            onClick = {
+                                showDialog = false
+                                var path = ""
+                                error = runInBackground { path = saveBackupToDownloads(ctx) }?.let { "b$it" }
+                                if (error == null)
+                                    Toast.makeText(ctx, ctx.getString(R.string.backup_saved_to, path), Toast.LENGTH_LONG).show()
+                            }
+                        )
+                    Preference(
+                        name = stringResource(R.string.backup_choose_location),
+                        onClick = {
+                            showDialog = false
+                            val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
+                                .setAction(Intent.ACTION_CREATE_DOCUMENT)
+                                .putExtra(Intent.EXTRA_TITLE, backupFileName(ctx))
+                            backupLauncher.launch(intent)
+                        }
                     )
-                backupLauncher.launch(intent)
+                    Preference(
+                        name = stringResource(R.string.button_restore),
+                        description = stringResource(R.string.restore_summary),
+                        onClick = {
+                            showDialog = false
+                            val intent = IntentUtils.getResolvableTypeIntent(ctx, "application/zip")
+                                .setAction(Intent.ACTION_OPEN_DOCUMENT)
+                            restoreLauncher.launch(intent)
+                        }
+                    )
+                }
             }
         )
     }
@@ -94,191 +135,216 @@ fun BackupRestorePreference(setting: Setting) {
     }
 }
 
-@Composable
-private fun backupLauncher(onError: (String) -> Unit): ManagedActivityResultLauncher<Intent, ActivityResult> {
-    val ctx = LocalContext.current
-    return filePicker { uri ->
-        // zip all files matching the backup patterns
-        // essentially this is the typed words information, and user-added dictionaries
-        val filesDir = ctx.filesDir ?: return@filePicker
-        val filesPath = filesDir.path + File.separator
-        val files = mutableListOf<File>()
-        filesDir.walk().forEach { file ->
-            val path = file.path.replace(filesPath, "")
-            if (file.isFile && backupFilePatterns.any { path.matches(it) })
-                files.add(file)
+/** runs [block] on the keyboard thread and waits for it, returns the error message or null if there was no error */
+private fun runInBackground(block: () -> Unit): String? {
+    var error: String? = null
+    val wait = CountDownLatch(1)
+    ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute {
+        try {
+            block()
+        } catch (t: Throwable) {
+            error = t.message ?: t.javaClass.simpleName
+            Log.w("BackupRestore", "error during backup or restore", t)
+        } finally {
+            wait.countDown()
         }
-        val protectedFilesDir = DeviceProtectedUtils.getFilesDir(ctx)
-        val protectedFilesPath = protectedFilesDir.path + File.separator
-        val protectedFiles = mutableListOf<File>()
-        protectedFilesDir.walk().forEach { file ->
-            val path = file.path.replace(protectedFilesPath, "")
-            if (file.isFile && backupFilePatterns.any { path.matches(it) })
-                protectedFiles.add(file)
-        }
-        val wait = CountDownLatch(1)
-        ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute {
-            try {
-                ctx.getActivity()?.contentResolver?.openOutputStream(uri)?.use { os ->
-                    // write files to zip
-                    val zipStream = ZipOutputStream(os)
-                    files.forEach {
-                        val fileStream = FileInputStream(it).buffered()
-                        zipStream.putNextEntry(ZipEntry(it.path.replace(filesPath, "")))
-                        fileStream.copyTo(zipStream, 1024)
-                        fileStream.close()
-                        zipStream.closeEntry()
+    }
+    wait.await()
+    return error
+}
+
+private fun backupFileName(ctx: Context): String {
+    val date = SimpleDateFormat("yyyy-MM-dd_HH-mm", Locale.US).format(Calendar.getInstance().time)
+    return ctx.getString(R.string.english_ime_name).replace(" ", "_") + "_backup_$date.zip"
+}
+
+/** Saves a backup in [BACKUP_FOLDER] and returns its path. This doesn't need any permission. */
+@RequiresApi(Build.VERSION_CODES.Q)
+internal fun saveBackupToDownloads(ctx: Context): String {
+    val resolver = ctx.contentResolver
+    val values = ContentValues().apply {
+        put(MediaStore.MediaColumns.DISPLAY_NAME, backupFileName(ctx))
+        put(MediaStore.MediaColumns.MIME_TYPE, "application/zip")
+        put(MediaStore.MediaColumns.RELATIVE_PATH, BACKUP_FOLDER)
+        put(MediaStore.MediaColumns.IS_PENDING, 1)
+    }
+    val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values) ?: throw IOException("can't create file")
+    try {
+        (resolver.openOutputStream(uri) ?: throw IOException("can't open file")).use { writeBackup(ctx, it) }
+        resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+    } catch (t: Throwable) {
+        resolver.delete(uri, null, null) // don't leave an incomplete backup
+        throw t
+    }
+    // the name is different if the file existed already
+    val name = resolver.query(uri, arrayOf(MediaStore.MediaColumns.DISPLAY_NAME), null, null, null)
+        ?.use { if (it.moveToFirst()) it.getString(0) else null }
+    return "$BACKUP_FOLDER/${name ?: values.getAsString(MediaStore.MediaColumns.DISPLAY_NAME)}"
+}
+
+fun writeBackup(ctx: Context, os: OutputStream) {
+    // zip all files matching the backup patterns
+    // essentially this is the typed words information, and user-added dictionaries
+    val filesDir = ctx.filesDir!!
+    val filesPath = filesDir.path + File.separator
+    val files = mutableListOf<File>()
+    filesDir.walk().forEach { file ->
+        val path = file.path.replace(filesPath, "")
+        if (file.isFile && backupFilePatterns.any { path.matches(it) })
+            files.add(file)
+    }
+    val protectedFilesDir = DeviceProtectedUtils.getFilesDir(ctx)
+    val protectedFilesPath = protectedFilesDir.path + File.separator
+    val protectedFiles = mutableListOf<File>()
+    protectedFilesDir.walk().forEach { file ->
+        val path = file.path.replace(protectedFilesPath, "")
+        if (file.isFile && backupFilePatterns.any { path.matches(it) })
+            protectedFiles.add(file)
+    }
+    // write files to zip
+    val zipStream = ZipOutputStream(os)
+    files.forEach {
+        val fileStream = FileInputStream(it).buffered()
+        zipStream.putNextEntry(ZipEntry(it.path.replace(filesPath, "")))
+        fileStream.copyTo(zipStream, 1024)
+        fileStream.close()
+        zipStream.closeEntry()
+    }
+    protectedFiles.forEach {
+        val fileStream = FileInputStream(it).buffered()
+        zipStream.putNextEntry(ZipEntry(it.path.replace(protectedFilesDir.path, "unprotected")))
+        fileStream.copyTo(zipStream, 1024)
+        fileStream.close()
+        zipStream.closeEntry()
+    }
+    val dbFile = ctx.getDatabasePath(Database.NAME)
+    if (dbFile.exists()) {
+        val fileStream = FileInputStream(dbFile).buffered()
+        zipStream.putNextEntry(ZipEntry(Database.NAME))
+        fileStream.copyTo(zipStream, 1024)
+        fileStream.close()
+        zipStream.closeEntry()
+    }
+    zipStream.putNextEntry(ZipEntry(PREFS_FILE_NAME))
+    settingsToJsonStream(ctx.prefs().all, zipStream)
+    zipStream.closeEntry()
+    zipStream.putNextEntry(ZipEntry(PROTECTED_PREFS_FILE_NAME))
+    settingsToJsonStream(ctx.protectedPrefs().all, zipStream)
+    zipStream.closeEntry()
+    zipStream.close()
+}
+
+/** Restores the backup, or throws an exception after going back to the previous state. */
+fun restoreBackup(ctx: Context, inputStream: InputStream) {
+    val restoredDb = ctx.getDatabasePath(Database.NAME + "_restored")
+    val oldPrefs = ctx.prefs().all.toMap()
+    val oldProtectedPrefs = ctx.protectedPrefs().all.toMap()
+    val filesDir = ctx.filesDir!!
+    val deviceProtectedFilesDir = DeviceProtectedUtils.getFilesDir(ctx)
+    val filesDir2 = File(filesDir.absolutePath + "2")
+    val deviceProtectedFilesDir2 = File(deviceProtectedFilesDir.absolutePath + "2")
+    filesDir.renameTo(filesDir2)
+    val hasDeviceProtectedDir = deviceProtectedFilesDir != filesDir // it's the same folder before Android 7
+    if (hasDeviceProtectedDir) {
+        // copy instead of rename, because not everything in this folder is part of the backup
+        deviceProtectedFilesDir2.deleteRecursively()
+        deviceProtectedFilesDir.copyRecursively(deviceProtectedFilesDir2)
+    }
+    try {
+        var anyMatch = false
+        ZipInputStream(inputStream).use { zip ->
+            var entry: ZipEntry? = zip.nextEntry
+            LayoutUtilsCustom.onLayoutFileChanged()
+            Settings.getInstance().stopListener()
+            while (entry != null) {
+                if (entry.name.startsWith("unprotected${File.separator}")) {
+                    val adjustedName = entry.name.substringAfter("unprotected${File.separator}")
+                    if (backupFilePatterns.any { adjustedName.matches(it) }) {
+                        if (!restoreEntryToDir(zip, deviceProtectedFilesDir, adjustedName)) {
+                            Log.w("AdvancedScreen", "skipping unsafe backup entry $adjustedName")
+                        }
                     }
-                    protectedFiles.forEach {
-                        val fileStream = FileInputStream(it).buffered()
-                        zipStream.putNextEntry(ZipEntry(it.path.replace(protectedFilesDir.path, "unprotected")))
-                        fileStream.copyTo(zipStream, 1024)
-                        fileStream.close()
-                        zipStream.closeEntry()
+                    anyMatch = true
+                } else if (backupFilePatterns.any { entry.name.matches(it) }) {
+                    if (!restoreEntryToDir(zip, filesDir, entry.name)) {
+                        Log.w("AdvancedScreen", "skipping unsafe backup entry ${entry.name}")
                     }
-                    val dbFile = ctx.getDatabasePath(Database.NAME)
-                    if (dbFile.exists()) {
-                        val fileStream = FileInputStream(dbFile).buffered()
-                        zipStream.putNextEntry(ZipEntry(Database.NAME))
-                        fileStream.copyTo(zipStream, 1024)
-                        fileStream.close()
-                        zipStream.closeEntry()
-                    }
-                    zipStream.putNextEntry(ZipEntry(PREFS_FILE_NAME))
-                    settingsToJsonStream(ctx.prefs().all, zipStream)
-                    zipStream.closeEntry()
-                    zipStream.putNextEntry(ZipEntry(PROTECTED_PREFS_FILE_NAME))
-                    settingsToJsonStream(ctx.protectedPrefs().all, zipStream)
-                    zipStream.closeEntry()
-                    zipStream.close()
+                    anyMatch = true
+                } else if (entry.name == Database.NAME) {
+                    anyMatch = true
+                    FileUtils.copyStreamToNewFile(zip, restoredDb)
+                } else if (entry.name == PREFS_FILE_NAME) {
+                    val prefLines = String(zip.readBytes()).split("\n")
+                    val prefs = ctx.prefs()
+                    prefs.edit { clear() }
+                    anyMatch = true
+                    readJsonLinesToSettings(prefLines, prefs)
+                } else if (entry.name == PROTECTED_PREFS_FILE_NAME) {
+                    val prefLines = String(zip.readBytes()).split("\n")
+                    val protectedPrefs = ctx.protectedPrefs()
+                    protectedPrefs.edit { clear() }
+                    readJsonLinesToSettings(prefLines, protectedPrefs)
+                    anyMatch = true
                 }
-            } catch (t: Throwable) {
-                onError("b" + t.message)
-                Log.w("AdvancedScreen", "error during backup", t)
-            } finally {
-                wait.countDown()
+                zip.closeEntry()
+                entry = zip.nextEntry
             }
         }
-        wait.await()
+        if (!anyMatch)
+            throw Exception("nothing to restore in the given file")
+
+        Database.copyFromDb(restoredDb, ctx)
+        filesDir2.deleteRecursively()
+        deviceProtectedFilesDir2.deleteRecursively()
+    } catch (t: Throwable) {
+        filesDir.deleteRecursively()
+        filesDir2.renameTo(filesDir)
+        if (hasDeviceProtectedDir) {
+            deviceProtectedFilesDir.deleteRecursively()
+            deviceProtectedFilesDir2.renameTo(deviceProtectedFilesDir)
+        }
+        ctx.prefs().edit {
+            clear()
+            oldPrefs.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+        }
+        ctx.protectedPrefs().edit {
+            clear()
+            oldProtectedPrefs.forEach { (key, value) ->
+                when (value) {
+                    is String -> putString(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is Boolean -> putBoolean(key, value)
+                    is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
+                }
+            }
+        }
+        throw t
     }
 }
 
-@Composable
-private fun restoreLauncher(onError: (String) -> Unit): ManagedActivityResultLauncher<Intent, ActivityResult> {
-    val ctx = LocalContext.current
-    return filePicker { uri ->
-        val wait = CountDownLatch(1)
-        ExecutorUtils.getBackgroundExecutor(ExecutorUtils.KEYBOARD).execute {
-            val restoredDb = ctx.getDatabasePath(Database.NAME + "_restored")
-            val oldPrefs = ctx.prefs().all.toMap()
-            val oldProtectedPrefs = ctx.protectedPrefs().all.toMap()
-            val filesDir = ctx.filesDir!!
-            val deviceProtectedFilesDir = DeviceProtectedUtils.getFilesDir(ctx)
-            val filesDir2 = File(filesDir.absolutePath + "2")
-            val deviceProtectedFilesDir2 = File(deviceProtectedFilesDir.absolutePath + "2")
-            filesDir.renameTo(filesDir2)
-            deviceProtectedFilesDir2.renameTo(deviceProtectedFilesDir2)
-            try {
-                var anyMatch = false
-                ctx.getActivity()?.contentResolver?.openInputStream(uri)?.use { inputStream ->
-                    ZipInputStream(inputStream).use { zip ->
-                        var entry: ZipEntry? = zip.nextEntry
-                        LayoutUtilsCustom.onLayoutFileChanged()
-                        Settings.getInstance().stopListener()
-                        while (entry != null) {
-                            if (entry.name.startsWith("unprotected${File.separator}")) {
-                                val adjustedName = entry.name.substringAfter("unprotected${File.separator}")
-                                if (backupFilePatterns.any { adjustedName.matches(it) }) {
-                                    if (!restoreEntryToDir(zip, deviceProtectedFilesDir, adjustedName)) {
-                                        Log.w("AdvancedScreen", "skipping unsafe backup entry $adjustedName")
-                                    }
-                                }
-                                anyMatch = true
-                            } else if (backupFilePatterns.any { entry.name.matches(it) }) {
-                                if (!restoreEntryToDir(zip, filesDir, entry.name)) {
-                                    Log.w("AdvancedScreen", "skipping unsafe backup entry ${entry.name}")
-                                }
-                                anyMatch = true
-                            } else if (entry.name == Database.NAME) {
-                                anyMatch = true
-                                FileUtils.copyStreamToNewFile(zip, restoredDb)
-                            } else if (entry.name == PREFS_FILE_NAME) {
-                                val prefLines = String(zip.readBytes()).split("\n")
-                                val prefs = ctx.prefs()
-                                prefs.edit { clear() }
-                                anyMatch = true
-                                readJsonLinesToSettings(prefLines, prefs)
-                            } else if (entry.name == PROTECTED_PREFS_FILE_NAME) {
-                                val prefLines = String(zip.readBytes()).split("\n")
-                                val protectedPrefs = ctx.protectedPrefs()
-                                protectedPrefs.edit { clear() }
-                                readJsonLinesToSettings(prefLines, protectedPrefs)
-                                anyMatch = true
-                            }
-                            zip.closeEntry()
-                            entry = zip.nextEntry
-                        }
-                    }
-                }
-                if (!anyMatch)
-                    throw Exception("nothing to restore in the given file")
-
-                Database.copyFromDb(restoredDb, ctx)
-                filesDir2.deleteRecursively()
-                deviceProtectedFilesDir2.deleteRecursively()
-                if (Looper.myLooper() == null)
-                    Looper.prepare()
-                Toast.makeText(ctx, ctx.getString(R.string.backup_restored), Toast.LENGTH_LONG).show()
-            } catch (t: Throwable) {
-                filesDir.deleteRecursively()
-                filesDir2.renameTo(filesDir)
-                deviceProtectedFilesDir.deleteRecursively()
-                deviceProtectedFilesDir2.renameTo(deviceProtectedFilesDir)
-                ctx.prefs().edit {
-                    clear()
-                    oldPrefs.forEach { (key, value) ->
-                        when (value) {
-                            is String -> putString(key, value)
-                            is Int -> putInt(key, value)
-                            is Long -> putLong(key, value)
-                            is Float -> putFloat(key, value)
-                            is Boolean -> putBoolean(key, value)
-                            is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
-                        }
-                    }
-                }
-                ctx.protectedPrefs().edit {
-                    clear()
-                    oldProtectedPrefs.forEach { (key, value) ->
-                        when (value) {
-                            is String -> putString(key, value)
-                            is Int -> putInt(key, value)
-                            is Long -> putLong(key, value)
-                            is Float -> putFloat(key, value)
-                            is Boolean -> putBoolean(key, value)
-                            is Set<*> -> putStringSet(key, value.filterIsInstance<String>().toSet())
-                        }
-                    }
-                }
-                onError("r" + t.message)
-                Log.w("AdvancedScreen", "error during restore", t)
-            } finally {
-                wait.countDown()
-            }
-        }
-        wait.await()
-        checkVersionUpgrade(ctx)
-        transferOldPinnedClips(ctx)
-        Settings.getInstance().startListener()
-        SubtypeSettings.reloadEnabledSubtypes(ctx)
-        val newDictBroadcast = Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION)
-        ctx.getActivity()?.sendBroadcast(newDictBroadcast)
-        LayoutUtilsCustom.onLayoutFileChanged()
-        LayoutUtilsCustom.removeMissingLayouts(ctx)
-        (ctx.getActivity() as? SettingsActivity)?.prefChanged()
-        SupportedEmojis.load(ctx)
-        KeyboardSwitcher.getInstance().setThemeNeedsReload()
-    }
+private fun onRestoreFinished(ctx: Context) {
+    checkVersionUpgrade(ctx)
+    transferOldPinnedClips(ctx)
+    Settings.getInstance().startListener()
+    SubtypeSettings.reloadEnabledSubtypes(ctx)
+    val newDictBroadcast = Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION)
+    ctx.getActivity()?.sendBroadcast(newDictBroadcast)
+    LayoutUtilsCustom.onLayoutFileChanged()
+    LayoutUtilsCustom.removeMissingLayouts(ctx)
+    (ctx.getActivity() as? SettingsActivity)?.prefChanged()
+    SupportedEmojis.load(ctx)
+    KeyboardSwitcher.getInstance().setThemeNeedsReload()
 }
 
 @Suppress("UNCHECKED_CAST") // it is checked... but whatever (except string set, because can't check for that))
@@ -336,6 +402,7 @@ private fun restoreEntryToDir(zip: ZipInputStream, baseDir: File, entryName: Str
     return true
 }
 
+private const val BACKUP_FOLDER = "Download/Tikta"
 private const val PREFS_FILE_NAME = "preferences.json"
 private const val PROTECTED_PREFS_FILE_NAME = "protected_preferences.json"
 

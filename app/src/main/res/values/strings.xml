@@ -240,6 +240,16 @@
     <string name="button_restore">Restore</string>
     <!-- Message when backup is restored successfully -->
     <string name="backup_restored">Backup restored</string>
+    <!-- Backup dialog: save to a fixed folder -->
+    <string name="backup_to_downloads">Save backup to this device</string>
+    <!-- %s is replaced by the folder, e.g. Download/Tikta -->
+    <string name="backup_to_downloads_summary">Saved in %s. Contains settings, learned words and clipboard history.</string>
+    <!-- Backup dialog: select the file location -->
+    <string name="backup_choose_location">Choose where to save…</string>
+    <string name="restore_summary">Overwrites current settings and data</string>
+    <!-- Messages when a backup is saved successfully, %s is replaced by the file path -->
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_saved_to">Backup saved: %s</string>
     <!-- Preferences item for format for timestamp keycode -->
     <string name="timestamp_format_title">Format for timestamp key</string>
     <!-- Message in preferences how to get timestamp key -->
