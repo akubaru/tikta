@@ -33,14 +33,14 @@ class IconStyleTest {
             ime.mHandler.onStartInput(editorInfo, false)
             var view = ime.onCreateInputView()
             fun checkIcon(expected: Int) {
-                val button = view.findViewById<View>(R.id.suggestion_strip_view).findViewWithTag<ImageView>(ToolbarKey.SETTINGS)
+                val button = view.findViewById<View>(R.id.suggestion_strip_view).findViewWithTag<ImageView>(ToolbarKey.CLIPBOARD)
                 assertEquals(expected, shadowOf(button.drawable).createdFromResId)
             }
-            checkIcon(R.drawable.sym_keyboard_settings_rounded)
+            checkIcon(R.drawable.sym_keyboard_clipboard_rounded)
             mapOf(
-                KeyboardTheme.STYLE_HOLO to R.drawable.sym_keyboard_settings_holo,
-                KeyboardTheme.STYLE_MATERIAL to R.drawable.sym_keyboard_settings_lxx,
-                KeyboardTheme.STYLE_ROUNDED to R.drawable.sym_keyboard_settings_rounded
+                KeyboardTheme.STYLE_HOLO to R.drawable.sym_keyboard_clipboard_holo,
+                KeyboardTheme.STYLE_MATERIAL to R.drawable.sym_keyboard_clipboard_lxx,
+                KeyboardTheme.STYLE_ROUNDED to R.drawable.sym_keyboard_clipboard_rounded
             ).forEach { (style, icon) ->
                 ime.prefs().edit(true) { putString(Settings.PREF_ICON_STYLE, style) }
                 KeyboardSwitcher.getInstance().setThemeNeedsReload()

@@ -16,6 +16,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
@@ -164,6 +165,19 @@ fun SubtypeScreen(
                                 .weight(1f)
                                 .padding(start = 10.dp)
                             )
+                        }
+                        // typing in two languages is mostly wanted for combinations with English, so make it easy to find
+                        val english = availableLocalesForScript.firstOrNull { it == Locale.US }
+                            ?: availableLocalesForScript.firstOrNull { it.language == "en" }
+                        if (english != null && currentSubtype.locale.language != "en"
+                            && getSecondaryLocales(currentSubtype.extraValues).none { it.language == "en" }) {
+                            FilledTonalButton(onClick = {
+                                val old = currentSubtype.getExtraValueOf(ExtraValue.SECONDARY_LOCALES)
+                                val new = listOfNotNull(old?.takeIf { it.isNotEmpty() }, english.toLanguageTag())
+                                setCurrentSubtype(currentSubtype.with(ExtraValue.SECONDARY_LOCALES, new.joinToString(Separators.KV)))
+                            }) {
+                                Text(stringResource(R.string.combine_with_english))
+                            }
                         }
                     }
                 }

@@ -91,7 +91,9 @@ import helium314.keyboard.latin.utils.SubtypeLocaleUtils;
 import helium314.keyboard.latin.utils.SubtypeSettings;
 import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
+import helium314.keyboard.settings.SettingsActivity;
 import helium314.keyboard.settings.SettingsActivity2;
+import helium314.keyboard.settings.SettingsDestination;
 import kotlin.Unit;
 
 import java.io.FileDescriptor;
@@ -1065,6 +1067,7 @@ public class LatinIME extends InputMethodService implements
         mHandler.cancelUpdateSuggestionStrip();
         // Should do the following in onFinishInputInternal but until JB MR2 it's not called :(
         mInputLogic.finishInput();
+        mKeyboardSwitcher.closeOverlays();
         mKeyboardActionListener.resetMetaState();
         GlideTyping.releaseLater();
     }
@@ -1162,6 +1165,11 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onSwipeDownOnToolbar() {
         requestHideSelf(0);
+    }
+
+    @Override
+    public void onEditToolbar() {
+        launchSettings(SettingsDestination.Toolbar);
     }
 
     @Override
@@ -1610,6 +1618,9 @@ public class LatinIME extends InputMethodService implements
                     || codePointBeforeCursor == Constants.NOT_A_CODE
                     || codePointBeforeCursor == Constants.CODE_ENTER) {
                 mSuggestionStripView.setToolbarVisibility(true);
+            } else {
+                // probably still typing, but if not the toolbar is more useful than an empty strip
+                mSuggestionStripView.showToolbarWhenIdle();
             }
         }
     }
@@ -1746,6 +1757,11 @@ public class LatinIME extends InputMethodService implements
     }
 
     void launchSettings() {
+        launchSettings(null);
+    }
+
+    /** opens settings at the given screen, or the main screen if null */
+    public void launchSettings(@Nullable final String screen) {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
         requestHideSelf(0);
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1757,6 +1773,7 @@ public class LatinIME extends InputMethodService implements
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        if (screen != null) intent.putExtra(SettingsActivity.EXTRA_SCREEN, screen);
         startActivity(intent);
     }
 

@@ -67,6 +67,11 @@ public final class InputView extends FrameLayout {
 
     @Override
     public boolean onInterceptTouchEvent(final MotionEvent me) {
+        // views on top of the keyboard handle everything themselves
+        if (findViewById(R.id.tools_panel) != null || findViewById(R.id.keyboard_resize_view) != null) {
+            mActiveForwarder = null;
+            return false;
+        }
         final Rect rect = mInputViewRect;
         getGlobalVisibleRect(rect);
         final int index = me.getActionIndex();

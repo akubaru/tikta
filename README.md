@@ -16,6 +16,8 @@ Added in Tikta:
 
 - Expressive theme with round keys that change shape while pressed. On Android 12 and newer, its colors follow the system wallpaper.
 - Built-in glide typing using an open-source engine (experimental, so far only tested with simulated input). It works offline with the installed dictionaries, no additional library is needed. Accuracy can be checked in the settings.
+- Toolbar that shows tools while you are not typing and suggestions once you start, with a panel for more tools
+- Resize the keyboard by dragging a frame, also in one-handed mode
 - Encrypted backups of settings and data, which can only be opened with your key file
 
 Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
@@ -27,12 +29,6 @@ Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
 - Backup and restore of settings and learned words
 
 See the [HeliBoard README](README-HeliBoard.md) for the full list.
-
-## Roadmap
-
-These features are planned and not available yet:
-
-- Text templates, clipboard search and a calculator
 
 ## Installation
 

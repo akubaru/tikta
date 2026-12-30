@@ -18,6 +18,7 @@ import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
 import android.view.View;
+import helium314.keyboard.latin.common.ColorType;
 import android.view.ViewGroup;
 import android.view.animation.AnimationUtils;
 import android.view.inputmethod.EditorInfo;
@@ -253,6 +254,47 @@ public final class KeyboardSwitcher {
         mSuggestionStripView.setVisibility(stripVisibility);
         mClipboardHistoryView.setVisibility(View.GONE);
         mClipboardHistoryView.stopClipboardHistory();
+        mSuggestionStripView.closeToolsPanel();
+        updateStripPadding();
+    }
+
+    /** in one-handed mode the strip has the same width as the keyboard */
+    private void updateStripPadding() {
+        final SettingsValues settingsValues = Settings.getValues();
+        final int spareWidth = settingsValues.mOneHandedModeEnabled
+                ? ResourceUtils.getDefaultKeyboardWidth(mThemeContext) - ResourceUtils.getKeyboardWidth(mThemeContext, settingsValues)
+                : 0;
+        final boolean onLeft = mKeyboardViewWrapper.getOneHandedGravity() == Gravity.LEFT;
+        mStripContainer.setPadding(onLeft ? 0 : spareWidth, 0, onLeft ? spareWidth : 0, 0);
+        settingsValues.mColors.setBackground(mStripContainer, ColorType.STRIP_BACKGROUND);
+    }
+
+    /** shows a frame for changing the size of the keyboard */
+    public void startResizing() {
+        if (mCurrentInputView == null || !mKeyboardViewWrapper.isShown()) return;
+        if (Settings.getValues().mIsFloatingKeyboard) {
+            showToast(mThemeContext.getString(R.string.resize_floating_hint), true);
+            return;
+        }
+        mSuggestionStripView.closeToolsPanel();
+        KeyboardResizeView.Companion.show(mCurrentInputView, mKeyboardViewWrapper, mStripContainer);
+    }
+
+    public void stopResizing() {
+        if (mCurrentInputView != null)
+            KeyboardResizeView.Companion.hide(mCurrentInputView);
+    }
+
+    public void onKeyboardSizeChanged() {
+        KeyboardLayoutSet.Companion.onKeyboardThemeChanged(); // keyboards are cached, but bottom padding is not part of the id
+        setOneHandedModeEnabled(Settings.getValues().mOneHandedModeEnabled, true);
+    }
+
+    /** closes everything that is shown on top of the keyboard */
+    public void closeOverlays() {
+        stopResizing();
+        if (mSuggestionStripView != null)
+            mSuggestionStripView.closeToolsPanel();
     }
 
     public void toggleLayout(@NonNull LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode) {
@@ -734,6 +776,7 @@ public final class KeyboardSwitcher {
         public void switchOneHandedMode() {
             mKeyboardViewWrapper.switchOneHandedModeSide();
             Settings.getInstance().writeOneHandedModeGravity(mKeyboardViewWrapper.getOneHandedGravity());
+            updateStripPadding();
         }
 
         @Override

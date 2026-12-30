@@ -1400,4 +1400,13 @@ New dictionary:
     <string name="glide_test_save_info">The file contains the test words, the paths of your finger and the suggestions. It stays on your device unless you share it.</string>
     <string name="glide_test_saved">Result saved</string>
     <string name="glide_test_save_error">Could not save the result</string>
+    <string name="resize" tools:keep="@string/resize">Resize</string>
+    <string name="resize_reset">Reset</string>
+    <string name="resize_done">Done</string>
+    <string name="resize_move">Move keyboard</string>
+    <string name="resize_floating_hint">Use the handle below the keyboard to resize it</string>
+    <string name="open_tools">More tools</string>
+    <string name="close_tools">Close tools</string>
+    <string name="edit_toolbar">Choose toolbar keys</string>
+    <string name="combine_with_english">Combine with English</string>
 </resources>

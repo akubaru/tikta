@@ -112,6 +112,9 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
 
         val spellchecker = intent?.getBooleanExtra("spellchecker", false) ?: false
 
+        // only accept known screens, the activity may be started by other apps
+        val startScreen = intent?.getStringExtra(EXTRA_SCREEN)?.takeIf { it == SettingsDestination.Toolbar }
+
         val cv = ComposeView(context = this)
         setContentView(cv)
         cv.setContent {
@@ -148,7 +151,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
                             }
                         }
                     else {
-                        SettingsNavHost(onClickBack = { this.finish() })
+                        SettingsNavHost(onClickBack = { this.finish() }, startDestination = startScreen)
                         if (showWelcomeWizard) {
                             WelcomeWizard(close = { showWelcomeWizard = false }, finish = this::finish)
                         } else if (crashReports.isNotEmpty()) {
@@ -259,6 +262,8 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
     }
 
     companion object {
+        const val EXTRA_SCREEN = "screen"
+
         // public write so compose previews can show the screens
         // having it in a companion object is not ideal as it will stay in memory even after settings are closed
         // but it's small enough to not care

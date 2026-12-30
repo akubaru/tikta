@@ -4,13 +4,12 @@ package helium314.keyboard.latin
 
 import android.annotation.SuppressLint
 import android.content.Context
-import android.content.res.Configuration
 import android.util.AttributeSet
 import android.view.Gravity
-import android.view.MotionEvent
 import android.view.View
 import android.widget.FrameLayout
 import android.widget.ImageButton
+import androidx.core.content.ContextCompat
 import helium314.keyboard.keyboard.KeyboardActionListener
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
@@ -18,9 +17,6 @@ import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Constants
 import helium314.keyboard.latin.settings.Settings
-import helium314.keyboard.latin.utils.FoldableUtils
-import helium314.keyboard.latin.utils.prefs
-import kotlin.math.abs
 
 class KeyboardWrapperView @JvmOverloads constructor(
         context: Context,
@@ -67,38 +63,20 @@ class KeyboardWrapperView @JvmOverloads constructor(
         stopOneHandedModeBtn.setOnClickListener(this)
         switchOneHandedModeBtn.setOnClickListener(this)
 
-        var x = 0f
-        resizeOneHandedModeBtn.setOnTouchListener { _, motionEvent ->
-            when (motionEvent.action) {
-                MotionEvent.ACTION_DOWN -> x = motionEvent.rawX
-                MotionEvent.ACTION_MOVE -> {
-                    // performance is not great because settings are reloaded and keyboard is redrawn
-                    // on every move, but it's good enough
-                    val sign = -switchOneHandedModeBtn.scaleX
-                    // factor 2 to make it more sensitive (maybe could be tuned a little)
-                    val changePercent = 2 * sign * (x - motionEvent.rawX) / context.resources.displayMetrics.density
-                    if (abs(changePercent) < 1) return@setOnTouchListener true
-                    x = motionEvent.rawX
-                    val landscape = Settings.getValues().mDisplayOrientation == Configuration.ORIENTATION_LANDSCAPE
-                    val split = Settings.getValues().mIsSplitKeyboardEnabled
-                    val oldScale = Settings.readOneHandedModeScale(context.prefs(), landscape, split, FoldableUtils.isFolded)
-                    val newScale = (oldScale + changePercent / 100f).coerceAtMost(2.5f).coerceAtLeast(0.5f)
-                    if (newScale == oldScale) return@setOnTouchListener true
-                    Settings.getInstance().writeOneHandedModeScale(newScale)
-                    KeyboardSwitcher.getInstance().setOneHandedModeEnabled(true, true)
-                }
-                else -> x = 0f
-            }
-            true
-        }
+        resizeOneHandedModeBtn.setOnClickListener(this)
 
         val colors = Settings.getValues().mColors
-        colors.setColor(stopOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
-        colors.setColor(switchOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
-        colors.setColor(resizeOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
-        colors.setBackground(stopOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
-        colors.setBackground(switchOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
-        colors.setBackground(resizeOneHandedModeBtn, ColorType.ONE_HANDED_MODE_BUTTON)
+        setupOneHandedButton(stopOneHandedModeBtn)
+        setupOneHandedButton(switchOneHandedModeBtn)
+        setupOneHandedButton(resizeOneHandedModeBtn)
+    }
+
+    private fun setupOneHandedButton(button: ImageButton) {
+        val colors = Settings.getValues().mColors
+        val background = ContextCompat.getDrawable(context, R.drawable.toolbar_expand_key_background)!!.mutate()
+        colors.setColor(background, ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)
+        button.background = background
+        colors.setColor(button, ColorType.TOOL_BAR_EXPAND_KEY)
     }
 
     @SuppressLint("RtlHardcoded")
@@ -126,6 +104,8 @@ class KeyboardWrapperView @JvmOverloads constructor(
             keyboardActionListener?.onCodeInput(KeyCode.SWITCH_ONE_HANDED_MODE,
                 Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE,
                 false /* isKeyRepeat */)
+        } else if (view === resizeOneHandedModeBtn) {
+            KeyboardSwitcher.getInstance().startResizing()
         }
     }
 
@@ -149,18 +129,16 @@ class KeyboardWrapperView @JvmOverloads constructor(
                 keyboardView.measuredHeight
         )
 
-        val scale = Settings.getValues().mKeyboardHeightScale
-        // scale one-handed mode button height if keyboard height scale is < 80%
-        val heightScale = if (scale < 0.8f) scale + 0.2f else 1f
         val buttonsLeft = if (isLeftGravity) keyboardView.measuredWidth else 0
-        val buttonXLeft = buttonsLeft + (spareWidth - stopOneHandedModeBtn.measuredWidth) / 2
-        val buttonXRight = buttonsLeft + (spareWidth + stopOneHandedModeBtn.measuredWidth) / 2
-        val buttonHeight = (heightScale * stopOneHandedModeBtn.measuredHeight).toInt()
+        val keysHeight = keyboardView.measuredHeight - keyboardView.paddingBottom // without space for the navigation bar
+        // buttons are round, and get smaller if the keyboard is small
+        val buttonSize = minOf(stopOneHandedModeBtn.measuredWidth, spareWidth, keysHeight / 4)
+        val buttonX = buttonsLeft + (spareWidth - buttonSize) / 2
         fun View.setLayout(yPosition: Int) {
-            layout(buttonXLeft, yPosition - buttonHeight / 2, buttonXRight, yPosition + buttonHeight / 2)
+            layout(buttonX, yPosition - buttonSize / 2, buttonX + buttonSize, yPosition - buttonSize / 2 + buttonSize)
         }
-        stopOneHandedModeBtn.setLayout((keyboardView.measuredHeight * 0.2f).toInt())
-        switchOneHandedModeBtn.setLayout((keyboardView.measuredHeight * 0.5f).toInt())
-        resizeOneHandedModeBtn.setLayout((keyboardView.measuredHeight * 0.8f).toInt())
+        stopOneHandedModeBtn.setLayout((keysHeight * 0.2f).toInt())
+        switchOneHandedModeBtn.setLayout((keysHeight * 0.5f).toInt())
+        resizeOneHandedModeBtn.setLayout((keysHeight * 0.8f).toInt())
     }
 }

@@ -12,6 +12,9 @@ import android.content.SharedPreferences.OnSharedPreferenceChangeListener
 import android.graphics.Color
 import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
+import android.graphics.drawable.LayerDrawable
+import android.os.Build
+import android.view.Gravity
 import android.text.TextUtils
 import android.util.AttributeSet
 import android.util.TypedValue
@@ -59,7 +62,11 @@ import helium314.keyboard.latin.utils.setToolbarButtonsActivatedStateOnPrefChang
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlin.math.abs
 import kotlin.math.min
+import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
+import helium314.keyboard.keyboard.ToolsPanel
+import helium314.keyboard.keyboard.getToolsPanelKeys
+import helium314.keyboard.latin.InputView
 import helium314.keyboard.latin.utils.onClickToolbarKey
 import helium314.keyboard.latin.utils.onLongClickToolbarKey
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +88,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         fun removeSuggestion(word: String?)
         fun removeExternalSuggestions()
         fun onSwipeDownOnToolbar()
+        fun onEditToolbar()
     }
 
     private val moreSuggestionsContainer: View
@@ -121,6 +129,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     private val toolbarExpandKey = findViewById<ImageButton>(R.id.suggestions_strip_toolbar_key)
     private val incognitoIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.INCOGNITO.name, context)
     private val toolbarArrowIcon = KeyboardIconsSet.instance.getNewDrawable(KeyboardIconsSet.NAME_TOOLBAR_KEY, context)
+    private val toolsIcon = ContextCompat.getDrawable(context, R.drawable.ic_tools_grid)!!.mutate()
+    private val closeToolsIcon = KeyboardIconsSet.instance.getNewDrawable(ToolbarKey.CLOSE_HISTORY.name, context)
     private val defaultToolbarBackground: Drawable = toolbarExpandKey.background
     private val enabledToolKeyBackground = GradientDrawable()
     private var direction = 1 // 1 if LTR, -1 if RTL
@@ -170,10 +180,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             if (pinnedKeyInToolbar != null && Settings.getValues().mQuickPinToolbarKeys)
                 pinnedKeyInToolbar.background = enabledToolKeyBackground
         }
-        toolbarContainer.doOnNextLayout {
-            // set min with of the toolbar so the weight of the toolbar keys actually does something
-            // todo: results in requestLayout() improperly called by android.widget.LinearLayout during layout: running second layout pass
-            toolbar.minimumWidth = toolbarContainer.width
+        // set min with of the toolbar so the weight of the toolbar keys actually does something
+        // (posted because requesting layout during layout is not allowed, and the width changes in one-handed mode)
+        toolbarContainer.addOnLayoutChangeListener { _, left, _, right, _, _, _, _, _ ->
+            if (toolbar.minimumWidth != right - left)
+                toolbar.post { toolbar.minimumWidth = right - left }
         }
 
         updateKeys()
@@ -221,13 +232,15 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         else {
             newLayoutDirection = if (isRtlLanguage) LAYOUT_DIRECTION_RTL else LAYOUT_DIRECTION_LTR
             direction = if (isRtlLanguage) -1 else 1
-            toolbarExpandKey.scaleX = (if (toolbarContainer.visibility != VISIBLE) 1f else -1f) * direction
+            updateExpandKey()
         }
         layoutDirection = newLayoutDirection
         suggestionsStrip.layoutDirection = newLayoutDirection
     }
 
     fun setToolbarVisibility(toolbarVisible: Boolean) {
+        removeCallbacks(showToolbarIfEmpty)
+        if (!toolbarVisible) closeToolsPanel()
         pinnedKeys.isVisible = !toolbarVisible
         suggestionsStrip.isVisible = !toolbarVisible
         toolbarContainer.isVisible = toolbarVisible
@@ -238,10 +251,80 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
             }
         }
 
-        toolbarExpandKey.scaleX = (if (toolbarVisible) -1f else 1f) * direction
+        updateExpandKey()
+    }
+
+    private val showToolbarIfEmpty = Runnable {
+        if (suggestedWords.isEmpty && !isExternalSuggestionVisible && Settings.getValues().mAutoShowToolbar)
+            setToolbarVisibility(true)
+    }
+
+    /** shows the toolbar if there still are no suggestions after a short time */
+    fun showToolbarWhenIdle() {
+        removeCallbacks(showToolbarIfEmpty)
+        postDelayed(showToolbarIfEmpty, IDLE_DELAY_MILLIS)
+    }
+
+    // The toolbar is hidden automatically when typing, so there is no need for a button that hides it.
+    // Without auto-hide the button still switches between toolbar and suggestions.
+    private val expandKeyOpensTools get() = toolbarContainer.isVisible
+        && Settings.getValues().let { it.mAutoHideToolbar || !it.mSuggestionsEnabled }
+
+    private fun findInputView(): ViewGroup? {
+        var view: View? = this
+        while (view != null && view !is InputView) view = view.parent as? View
+        return view as? ViewGroup
+    }
+
+    private fun toggleToolsPanel() {
+        val inputView = findInputView() ?: return
+        if (ToolsPanel.isShowing(inputView)) {
+            closeToolsPanel()
+            return
+        }
+        val keys = getToolsPanelKeys(context.prefs()).filter { it != ToolbarKey.VOICE || Settings.getValues().mShowsVoiceInputKey }
+        ToolsPanel.show(inputView, KeyboardSwitcher.getInstance().wrapperView, keys,
+            onClickTool = { button ->
+                closeToolsPanel()
+                onClick(button)
+            },
+            onClickEdit = {
+                closeToolsPanel()
+                listener.onEditToolbar()
+            }
+        )
+        updateExpandKey()
+    }
+
+    fun closeToolsPanel() {
+        val inputView = findInputView() ?: return
+        if (!ToolsPanel.isShowing(inputView)) return
+        ToolsPanel.hide(inputView)
+        updateExpandKey()
+    }
+
+    private fun updateExpandKey() {
+        val panelVisible = findInputView()?.let { ToolsPanel.isShowing(it) } == true
+        val opensTools = expandKeyOpensTools
+        val icon = when {
+            panelVisible -> closeToolsIcon
+            Settings.getValues().mIncognitoModeEnabled -> incognitoIcon
+            opensTools -> toolsIcon
+            else -> toolbarArrowIcon
+        }
+        if (toolbarExpandKey.drawable !== icon) toolbarExpandKey.setImageDrawable(icon)
+        toolbarExpandKey.scaleX = if (icon !== toolbarArrowIcon) 1f
+            else (if (toolbarContainer.isVisible) -1f else 1f) * direction
+        toolbarExpandKey.background?.alpha = if (icon === toolsIcon) 0 else 255
+        toolbarExpandKey.contentDescription = resources.getString(when {
+            panelVisible -> R.string.close_tools
+            opensTools -> R.string.open_tools
+            else -> R.string.more_keys_strip_description
+        })
     }
 
     fun setSuggestions(suggestions: SuggestedWords, isRtlLanguage: Boolean) {
+        removeCallbacks(showToolbarIfEmpty)
         clear()
         setRtl(isRtlLanguage)
         suggestedWords = suggestions
@@ -336,7 +419,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
         AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS)
         if (view === toolbarExpandKey) {
-            setToolbarVisibility(toolbarContainer.visibility != VISIBLE)
+            if (expandKeyOpensTools) toggleToolsPanel()
+            else setToolbarVisibility(toolbarContainer.visibility != VISIBLE)
         }
 
         // tag for word views is set in SuggestionStripLayoutHelper (setupWordViewsTextAndColor, layoutPunctuationSuggestions)
@@ -511,13 +595,8 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val settingsValues = Settings.getValues()
 
         val toolbarIsExpandable = settingsValues.mToolbarMode == ToolbarMode.EXPANDABLE
-        if (settingsValues.mIncognitoModeEnabled) {
-            toolbarExpandKey.setImageDrawable(incognitoIcon)
-            toolbarExpandKey.isVisible = true
-        } else {
-            toolbarExpandKey.setImageDrawable(toolbarArrowIcon)
-            toolbarExpandKey.isVisible = toolbarIsExpandable
-        }
+        toolbarExpandKey.isVisible = toolbarIsExpandable || settingsValues.mIncognitoModeEnabled
+        updateExpandKey()
 
         toolbarExpandKey.setOnClickListener(if (!toolbarIsExpandable) null else this)
         pinnedKeys.visibility = suggestionsStrip.visibility
@@ -546,12 +625,22 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         (view.layoutParams as LinearLayout.LayoutParams).weight = 1f
         colors.setColor(view, ColorType.TOOL_BAR_KEY)
         colors.setBackground(view, ColorType.STRIP_BACKGROUND)
+        if (view.tag == ToolbarKey.VOICE && Build.VERSION.SDK_INT >= Build.VERSION_CODES.M) {
+            // round background in the center of the key
+            val circle = ContextCompat.getDrawable(context, R.drawable.toolbar_expand_key_background)!!.mutate()
+            colors.setColor(circle, ColorType.TOOL_BAR_EXPAND_KEY_BACKGROUND)
+            view.background = LayerDrawable(arrayOf(circle)).apply {
+                setLayerGravity(0, Gravity.CENTER)
+                setLayerSize(0, toolbarExpandKey.layoutParams.width, toolbarExpandKey.layoutParams.height)
+            }
+        }
     }
 
     companion object {
         @JvmField
         var DEBUG_SUGGESTIONS = false
         private const val DEBUG_INFO_TEXT_SIZE_IN_DIP = 6.5f
+        private const val IDLE_DELAY_MILLIS = 1500L
         private val TAG = SuggestionStripView::class.java.simpleName
     }
 }
