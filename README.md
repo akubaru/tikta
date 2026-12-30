@@ -4,6 +4,9 @@ Tikta is an open-source, fully offline keyboard for Android. It is a fork of [He
 
 Tikta does not request the internet permission, and automated release builds fail if that permission is ever added.
 
+> [!WARNING]
+> Tikta is in beta. Versions 0.x may still contain bugs, and features may change until the first stable release, 1.0.0.
+
 > [!NOTE]
 > Tikta is an independent project and is not affiliated with or endorsed by HeliBoard. Please report Tikta issues in this repository, not to HeliBoard.
 

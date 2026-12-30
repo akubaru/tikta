@@ -14,10 +14,11 @@ android {
         applicationId = "io.github.akubaru.tikta"
         minSdk = 21
         targetSdk = 37
-        // Tikta has its own versionName, but versionCode continues from HeliBoard 4.2 (4201): it must never decrease,
+        // versionName: 0.x.y until the first stable release (1.0.0), x for new features, y for fixes and small changes
+        // versionCode continues from HeliBoard 4.2 (4201): it must never decrease,
         // and should stay below the next HeliBoard versionCode (4301 for 4.3), settings upgrades compare against it
-        versionCode = 4206
-        versionName = "1.0.2"
+        versionCode = 4207
+        versionName = "0.1.2"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
