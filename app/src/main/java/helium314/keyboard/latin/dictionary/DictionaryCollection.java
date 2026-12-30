@@ -93,6 +93,14 @@ public final class DictionaryCollection extends Dictionary {
     }
 
     @Override
+    public int getNgramProbability(@NonNull final NgramContext ngramContext, @NonNull final String word) {
+        int max = NOT_A_PROBABILITY;
+        for (final Dictionary dict : mDictionaries)
+            max = Math.max(max, dict.getNgramProbability(ngramContext, word));
+        return max;
+    }
+
+    @Override
     public void forEachWord(@NonNull final Consumer<WordProperty> consumer) {
         for (final Dictionary dict : mDictionaries)
             dict.forEachWord(consumer);

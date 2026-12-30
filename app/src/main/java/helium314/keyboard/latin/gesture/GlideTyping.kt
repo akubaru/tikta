@@ -39,6 +39,48 @@ object GlideTyping {
     @JvmStatic
     val isPossible get() = JniUtils.sHaveGestureLib || GlideEngine.isAvailable
 
+    /** used by the test screen, called for each completed gesture (not on the main thread) */
+    @Volatile
+    internal var resultListener: ((GlideResult) -> Unit)? = null
+
+    @JvmStatic
+    val isTesting get() = resultListener != null
+
+    /** keys, points and suggested words of a gesture */
+    internal class GlideResult(val area: LetterArea, val points: FloatArray, val words: List<String>)
+
+    internal fun onResult(pointers: InputPointers, keyboard: Keyboard, words: List<String>) {
+        val listener = resultListener ?: return
+        if (!isUsed || pointers.pointerSize == 0) return
+        val area = LetterArea(keyboard)
+        // without this, words would count as wrong while the engine is still loading
+        if (synchronized(this) { engine?.areaId == area.id }) listener(GlideResult(area, area.toEnginePoints(pointers), words))
+    }
+
+    /**
+     * How much the previous words improve the score of a word. The values are small, so they only decide between
+     * words with a similar shape. They were tuned with simulated gestures for Indonesian sentences.
+     */
+    fun contextBonus(contextGain: Float, isLearnedNextWord: Boolean): Float =
+        (if (contextGain < 0) 0f else 0.02f + 0.05f * contextGain) + (if (isLearnedNextWord) 0.02f else 0f)
+
+    /** Random frequently used words of the current main language, empty if the engine is not loaded. Reads a file. */
+    internal fun getTestWords(context: Context, count: Int): List<String> {
+        val locale = synchronized(this) { engine?.locale } ?: return emptyList()
+        val file = wordFile(context, locale)
+        if (!file.isFile) return emptyList()
+        return selectTestWords(file.readLines().drop(1), count)
+    }
+
+    internal fun selectTestWords(lines: List<String>, count: Int): List<String> = lines
+        .map { it.substringBefore('\t') to (it.substringAfter('\t').toIntOrNull() ?: 0) }
+        .filter { (word, _) -> word.length >= 3 && word.all { it.isLetter() && !it.isUpperCase() } }
+        .sortedByDescending { it.second }
+        .take(count * 8)
+        .shuffled()
+        .take(count)
+        .map { it.first }
+
     /** The letter keys and the rectangle around them. The engine uses coordinates relative to that rectangle. */
     internal class LetterArea(keyboard: Keyboard) {
         private val keys = keyboard.sortedKeys.filter { it.code > 0 && Character.isLetter(it.code) }
@@ -77,7 +119,7 @@ object GlideTyping {
         }
     }
 
-    private class Engine(val areaId: String, val requestId: String, val handle: Long)
+    private class Engine(val locale: Locale, val areaId: String, val requestId: String, val handle: Long)
 
     // reading a dictionary and creating the engine can take seconds
     private val loader by lazy { Executors.newSingleThreadExecutor { Thread(it, "glide-load") } }
@@ -170,7 +212,7 @@ object GlideTyping {
                 wantedId != requestId -> GlideEngine.nativeDestroy(handle)
                 else -> {
                     engine?.let { GlideEngine.nativeDestroy(it.handle) }
-                    engine = Engine(area.id, requestId, handle)
+                    engine = Engine(area.locales[0], area.id, requestId, handle)
                 }
             }
         }
@@ -178,7 +220,7 @@ object GlideTyping {
 
     /** Reading all words of a main dictionary is slow, so they are stored in a file until the dictionary changes. */
     private fun mainWords(context: Context, locale: Locale, useEmojis: Boolean, blockOffensive: Boolean): ByteArray {
-        val file = File(context.noBackupFilesDir, "glide-words-${locale.toLanguageTag()}.tsv")
+        val file = wordFile(context, locale)
         val options = "$useEmojis $blockOffensive"
         val header = "$options ${signature(context, locale)}\n".toByteArray()
         if (file.isFile) {
@@ -202,6 +244,9 @@ object GlideTyping {
         if (!temp.renameTo(file)) temp.delete()
         return words
     }
+
+    private fun wordFile(context: Context, locale: Locale) =
+        File(context.noBackupFilesDir, "glide-words-${locale.toLanguageTag()}.tsv")
 
     /** changes when dictionaries are added, removed or updated */
     private fun signature(context: Context, locale: Locale) = BuildConfig.VERSION_CODE.toString() +

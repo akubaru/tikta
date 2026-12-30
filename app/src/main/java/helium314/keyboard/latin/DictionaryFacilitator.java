@@ -106,6 +106,14 @@ public interface DictionaryFacilitator {
             final String dictNamePrefix,
             @Nullable final DictionaryInitializationListener listener);
 
+    /**
+     * How much more likely the word is after the previous words, compared to the word on its own.
+     * Between 0 and 1, or -1 if the main dictionaries don't contain this combination.
+     */
+    default float getContextGain(@NonNull final NgramContext ngramContext, @NonNull final String word) {
+        return -1f;
+    }
+
     /** false if the user removed the word from suggestions */
     default boolean isAllowedWord(@NonNull final String word) {
         return true;

@@ -16,6 +16,7 @@ import helium314.keyboard.latin.makedict.ProbabilityInfo
 import helium314.keyboard.latin.makedict.WordProperty
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.SubtypeSettings
+import helium314.keyboard.settings.screens.GlideTestResult
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
@@ -87,6 +88,29 @@ class GlideTypingTest {
     @Test fun resultIsParsed() {
         assertEquals(listOf("saya" to 0f, "anak-anak" to -1.5f), GlideTyping.parseResult("saya\t0.000000\nanak-anak\t-1.500000\n"))
         assertTrue(GlideTyping.parseResult("").isEmpty())
+    }
+
+    @Test fun contextOnlyDecidesBetweenSimilarShapes() {
+        assertEquals(0f, GlideTyping.contextBonus(-1f, false))
+        assertTrue(GlideTyping.contextBonus(0f, false) > 0f)
+        assertTrue(GlideTyping.contextBonus(0.5f, false) > GlideTyping.contextBonus(0.1f, false))
+        assertTrue(GlideTyping.contextBonus(1f, true) < 0.1f)
+    }
+
+    @Test fun testWordsAreCommonLowercaseWords() {
+        val lines = listOf("di\t250", "Jakarta\t240", "anak-anak\t230") + (0 until 26).map { "kata${'a' + it}\t${200 - it}" }
+        val words = GlideTyping.selectTestWords(lines, 2)
+        assertEquals(2, words.distinct().size)
+        assertTrue(words.all { it.startsWith("kata") && it.last() < 'q' }) // from the 16 most common ones
+    }
+
+    @Test fun testResultsAreCounted() {
+        val first = GlideTestResult("hari", listOf("Hari", "hati"))
+        val third = GlideTestResult("hati", listOf("hari", "hai", "hati"))
+        val fourth = GlideTestResult("kota", listOf("kita", "kira", "kata", "kota"))
+        assertEquals(listOf(true, false, false), listOf(first, third, fourth).map { it.isFirst })
+        assertEquals(listOf(true, true, false), listOf(first, third, fourth).map { it.isTop3 })
+        assertFalse(GlideTestResult("kota", emptyList()).isTop3)
     }
 
     @Test fun nothingHappensWithoutLibrary() {

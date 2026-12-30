@@ -182,6 +182,11 @@ public abstract class Dictionary {
         };
     }
 
+    /** probability of the word after the previous words, NOT_A_PROBABILITY if the dictionary does not contain this combination */
+    public int getNgramProbability(@NonNull final NgramContext ngramContext, @NonNull final String word) {
+        return NOT_A_PROBABILITY;
+    }
+
     /** calls the consumer for all words, this can take several seconds for a main dictionary */
     public void forEachWord(@NonNull final Consumer<WordProperty> consumer) { }
 

@@ -583,6 +583,13 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
 
     private fun isBlacklisted(word: String): Boolean = dictionaryGroups.any { it.isBlacklisted(word) }
 
+    override fun getContextGain(ngramContext: NgramContext, word: String): Float = dictionaryGroups.maxOfOrNull {
+        val dict = it.getDict(Dictionary.TYPE_MAIN) ?: return@maxOfOrNull -1f
+        val withContext = dict.getNgramProbability(ngramContext, word)
+        if (withContext == Dictionary.NOT_A_PROBABILITY) -1f
+        else (withContext - dict.getFrequency(word)).coerceAtLeast(0) / 255f
+    } ?: -1f
+
     override fun isAllowedWord(word: String) = !isBlacklisted(word)
 
     override fun getAllWords(dictType: String): List<WordProperty> = dictionaryGroups.flatMap { group ->

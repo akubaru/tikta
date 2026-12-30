@@ -1383,4 +1383,21 @@ New dictionary:
     <string name="dictionary_details">Details</string>
     <string name="remove_dictionary_title">Remove dictionary?</string>
     <string name="remove_dictionary_explanation">\"%s\" will be removed from this device. Words learned from your typing are kept. To use the dictionary again, you need to add its file again.</string>
+    <!-- Screen for testing glide typing -->
+    <string name="glide_test">Test glide typing</string>
+    <string name="glide_test_summary">Swipe some words to see how many are recognized</string>
+    <string name="glide_test_info">Swipe the word shown here with your normal speed. The next word appears automatically.</string>
+    <string name="glide_test_loading">Open the keyboard and wait until glide typing is loaded</string>
+    <string name="glide_test_progress">Word %1$d of %2$d</string>
+    <string name="glide_test_first">Recognized directly</string>
+    <string name="glide_test_top3">Among the first 3 suggestions</string>
+    <string name="glide_test_wrong">Not recognized directly</string>
+    <string name="glide_test_nothing">nothing</string>
+    <string name="glide_test_skip">Skip</string>
+    <string name="glide_test_finish">Finish</string>
+    <string name="glide_test_again">Test again</string>
+    <string name="glide_test_save">Save result</string>
+    <string name="glide_test_save_info">The file contains the test words, the paths of your finger and the suggestions. It stays on your device unless you share it.</string>
+    <string name="glide_test_saved">Result saved</string>
+    <string name="glide_test_save_error">Could not save the result</string>
 </resources>

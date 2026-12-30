@@ -15,7 +15,7 @@ Tikta does not request the internet permission, and automated release builds fai
 Added in Tikta:
 
 - Expressive theme with round keys that change shape while pressed. On Android 12 and newer, its colors follow the system wallpaper.
-- Built-in glide typing using an open-source engine (experimental, so far only tested with simulated input). It works offline with the installed dictionaries, no additional library is needed.
+- Built-in glide typing using an open-source engine (experimental, so far only tested with simulated input). It works offline with the installed dictionaries, no additional library is needed. Accuracy can be checked in the settings.
 - Encrypted backups of settings and data, which can only be opened with your key file
 
 Tikta is currently based on HeliBoard 4.2 and includes its features, such as:

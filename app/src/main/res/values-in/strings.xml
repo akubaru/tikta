@@ -537,4 +537,21 @@
     <string name="dictionary_details">Detail</string>
     <string name="remove_dictionary_title">Hapus kamus?</string>
     <string name="remove_dictionary_explanation">\"%s\" akan dihapus dari perangkat ini. Kata yang dipelajari dari ketikanmu tetap tersimpan. Untuk memakainya lagi, filenya harus ditambahkan ulang.</string>
+    <string name="glide_test">Tes ketikan geser</string>
+    <string name="glide_test_summary">Geser beberapa kata untuk melihat berapa yang dikenali</string>
+    <string name="glide_test_info">Geser kata yang tampil di sini dengan kecepatan biasa. Kata berikutnya muncul otomatis.</string>
+    <string name="glide_test_loading">Buka keyboard dan tunggu sampai ketikan geser dimuat</string>
+    <string name="glide_test_progress">Kata %1$d dari %2$d</string>
+    <string name="glide_test_first">Langsung benar</string>
+    <string name="glide_test_top3">Ada di 3 saran teratas</string>
+    <string name="glide_test_wrong">Tidak langsung benar</string>
+    <string name="glide_test_nothing">tidak ada</string>
+    <string name="glide_test_skip">Lewati</string>
+    <string name="glide_test_finish">Selesai</string>
+    <string name="glide_test_again">Tes lagi</string>
+    <string name="glide_test_save">Simpan hasil</string>
+    <string name="glide_test_save_info">File ini berisi kata tes, jalur geseran jarimu, dan saran katanya. File tetap di HP kecuali kamu membagikannya.</string>
+    <string name="glide_test_saved">Hasil disimpan</string>
+    <string name="glide_test_save_error">Hasil tidak bisa disimpan</string>
+    <string name="gesture_data_please_switch_keyboard">Ganti keyboard ke %s</string>
 </resources>

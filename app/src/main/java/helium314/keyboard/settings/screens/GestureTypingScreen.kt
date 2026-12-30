@@ -16,7 +16,12 @@ import helium314.keyboard.latin.utils.JniUtils
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.latin.gesture.GlideTyping
+import helium314.keyboard.latin.utils.NextScreenIcon
 import helium314.keyboard.settings.Setting
+import helium314.keyboard.settings.SettingsDestination
+import helium314.keyboard.settings.SettingsWithoutKey
+import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.preferences.SliderPreference
@@ -50,8 +55,10 @@ fun GestureTypingScreen(
             Settings.PREF_GESTURE_FAST_TYPING_COOLDOWN else null,
         if (gestureEnabled &&
             (prefs.getBoolean(Settings.PREF_GESTURE_PREVIEW_TRAIL, Defaults.PREF_GESTURE_PREVIEW_TRAIL) || gestureFloatingPreviewEnabled))
-            Settings.PREF_GESTURE_TRAIL_FADEOUT_DURATION else null
-        )
+            Settings.PREF_GESTURE_TRAIL_FADEOUT_DURATION else null,
+        if (gestureEnabled && GlideTyping.isUsed)
+            SettingsWithoutKey.GLIDE_TEST else null
+    )
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_gesture),
@@ -59,7 +66,7 @@ fun GestureTypingScreen(
     )
 }
 
-fun createGestureTypingSettings(context: Context) = listOf(
+fun createGestureTypingSettings(context: Context) = listOfNotNull(
     Setting(context, Settings.PREF_GESTURE_INPUT, R.string.gesture_input, R.string.gesture_input_summary) {
         SwitchPreference(it, Defaults.PREF_GESTURE_INPUT)
     },
@@ -110,6 +117,13 @@ fun createGestureTypingSettings(context: Context) = listOf(
             stepSize = 10,
         ) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
+    if (GlideTyping.isUsed) Setting(context, SettingsWithoutKey.GLIDE_TEST, R.string.glide_test, R.string.glide_test_summary) {
+        Preference(
+            name = it.title,
+            description = it.description,
+            onClick = { SettingsDestination.navigateTo(SettingsDestination.GlideTest) }
+        ) { NextScreenIcon() }
+    } else null,
 )
 
 @Preview

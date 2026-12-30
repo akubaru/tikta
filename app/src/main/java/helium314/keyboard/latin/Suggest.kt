@@ -274,7 +274,7 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         settingsValuesForSuggestion: SettingsValuesForSuggestion,
         inputStyle: Int, isCorrectionEnabled: Boolean, sequenceNumber: Int
     ): SuggestedWords {
-        val suggestionResults = if (GlideTyping.isUsed) getBuiltInGlideResults(wordComposer, ngramContext, keyboard)
+        val suggestionResults = if (GlideTyping.isUsed) getBuiltInGlideResults(wordComposer, ngramContext, keyboard, inputStyle, settingsValuesForSuggestion)
             else mDictionaryFacilitator.getSuggestionResults(
                 wordComposer.composedDataSnapshot, ngramContext, keyboard,
                 settingsValuesForSuggestion, SESSION_ID_GESTURE, inputStyle
@@ -326,7 +326,8 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         // Exception is when using shift to change capitalization of suggestions.
         // Note that because this method is never used to get predictions, there is no need to
         // modify inputType such in getSuggestedWordsForNonBatchInput.
-        val pseudoTypedWordInfo = preferNextWordSuggestion(
+        // The built-in engine already considers the context. Its scores have a different meaning, so nearly any word would be preferred.
+        val pseudoTypedWordInfo = if (GlideTyping.isUsed) pseudoTypedWord else preferNextWordSuggestion(
             pseudoTypedWord, suggestionsContainer,
             getNextWordSuggestions(ngramContext, keyboard, inputStyle, settingsValuesForSuggestion), rejected
         )
@@ -342,6 +343,9 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             BackgroundGatheringCache.addWord(wordData)
         }
 
+        if (inputStyle == SuggestedWords.INPUT_STYLE_TAIL_BATCH)
+            GlideTyping.onResult(wordComposer.composedDataSnapshot.mInputPointers, keyboard, suggestionsList.map { it.mWord })
+
         val autocorrectCapitalization = addCapitalizedSuggestion && Settings.getValues().mAutoCorrectCapitalizedSuggestion && isCorrectionEnabled && !wordComposer.isCursorFrontOrMiddleOfComposingWord
         return SuggestedWords(suggestionsList, suggestionResults.mRawSuggestions, pseudoTypedWordInfo, true,
             autocorrectCapitalization, false, inputStyle, sequenceNumber)
@@ -353,12 +357,21 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         }
     }
 
-    private fun getBuiltInGlideResults(wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard): SuggestionResults {
+    private fun getBuiltInGlideResults(
+        wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard, inputStyle: Int,
+        settingsValuesForSuggestion: SettingsValuesForSuggestion
+    ): SuggestionResults {
         val results = SuggestionResults(SuggestedWords.MAX_SUGGESTIONS, ngramContext.isBeginningOfSentenceContext, false)
         val source = GlideDictionary(mDictionaryFacilitator.mainLocale)
+        val learnedNextWords = if (!Settings.getValues().mUsePersonalizedDicts) emptySet()
+            else getNextWordSuggestions(ngramContext, keyboard, inputStyle, settingsValuesForSuggestion)
+                .filter { it.mSourceDict.mDictType == Dictionary.TYPE_USER_HISTORY && it.mScore >= 170 } // same limit as in preferNextWordSuggestion
+                .mapTo(HashSet()) { it.mWord }
         GlideTyping.getWords(wordComposer.composedDataSnapshot.mInputPointers, keyboard, SuggestedWords.MAX_SUGGESTIONS)
             .filter { mDictionaryFacilitator.isAllowedWord(it.first) }
-            .forEach { (word, relativeScore) ->
+            .forEach { (word, shapeScore) ->
+                val contextBonus = GlideTyping.contextBonus(mDictionaryFacilitator.getContextGain(ngramContext, word), word in learnedNextWords)
+                val relativeScore = shapeScore + contextBonus
                 // similar scale as results of the gesture library
                 val score = (1_000_000 + (relativeScore * 30_000).toInt()).coerceAtLeast(1)
                 results.add(SuggestedWordInfo(word, "", score, SuggestedWordInfo.KIND_CORRECTION, source,

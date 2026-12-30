@@ -124,6 +124,18 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
     }
 
     @Override
+    public int getNgramProbability(@NonNull final NgramContext ngramContext, @NonNull final String word) {
+        if (mLock.readLock().tryLock()) {
+            try {
+                return mBinaryDictionary.getNgramProbability(ngramContext, word);
+            } finally {
+                mLock.readLock().unlock();
+            }
+        }
+        return NOT_A_PROBABILITY;
+    }
+
+    @Override
     public void forEachWord(@NonNull final Consumer<WordProperty> consumer) {
         int token = 0;
         do {

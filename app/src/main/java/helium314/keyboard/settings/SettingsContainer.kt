@@ -68,6 +68,7 @@ private fun createSettings(context: Context) = createAboutSettings(context) + cr
         if (GlideTyping.isPossible) createGestureTypingSettings(context) else emptyList()
 
 object SettingsWithoutKey {
+    const val GLIDE_TEST = "glide_test"
     const val EDIT_PERSONAL_DICTIONARY = "edit_personal_dictionary"
     const val APP = "app"
     const val VERSION = "version"
