@@ -397,4 +397,12 @@
         <attr name="minValue" format="integer" />
         <attr name="stepValue" format="integer" />
     </declare-styleable>
+
+    <!-- corners of the Expressive style, depending on the key shape setting -->
+    <attr name="expressiveKeyRadius" format="dimension" />
+    <attr name="expressivePressedKeyRadius" format="dimension" />
+    <attr name="expressiveFunctionalKeyRadius" format="dimension" />
+    <attr name="expressivePressedFunctionalKeyRadius" format="dimension" />
+    <attr name="expressivePanelRadius" format="dimension" />
+    <attr name="expressiveHintPadding" format="dimension" />
 </resources>

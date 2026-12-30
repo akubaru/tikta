@@ -6,5 +6,5 @@
     <size android:height="5dp" android:width="35dp" />
     <!-- same padding as keyboard_key_feedback_background_lxx_light_border, it positions the label above the finger -->
     <padding android:left="5dp" android:top="5dp" android:right="5dp" android:bottom="60dp" />
-    <corners android:radius="18dp" />
+    <corners android:radius="?attr/expressivePanelRadius" />
 </shape>

@@ -3,19 +3,24 @@ package helium314.keyboard.settings
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.DropdownMenu
@@ -23,6 +28,7 @@ import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LargeTopAppBar
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
@@ -32,6 +38,7 @@ import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldColors
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -39,10 +46,13 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.ImeAction
@@ -52,36 +62,45 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.BackButton
 import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.SearchIcon
-import helium314.keyboard.settings.preferences.PreferenceCategory
+import helium314.keyboard.settings.preferences.SettingsGroup
+import helium314.keyboard.settings.preferences.SettingsItem
+import helium314.keyboard.settings.preferences.SettingsListItem
+import helium314.keyboard.settings.preferences.settingsBackground
 
 @Composable
 fun SearchSettingsScreen(
     onClickBack: () -> Unit,
     title: String,
     settings: List<Any?>,
+    showSearchBar: Boolean = false,
+    header: @Composable (() -> Unit)? = null, // stays visible when scrolling
     content: @Composable (ColumnScope.() -> Unit)? = null // overrides settings if not null
 ) {
     SearchScreen(
         onClickBack = onClickBack,
         title = { Text(title) },
+        showSearchBar = showSearchBar,
         content = {
+            header?.invoke()
             if (content != null) content()
             else {
                 Scaffold(
-                    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                    contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                    containerColor = Color.Transparent
                 ) { innerPadding ->
                     Column(
                         Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
                     ) {
-                        settings.forEach {
-                            if (it is Int) {
-                                PreferenceCategory(stringResource(it))
-                            } else {
-                                // this only animates appearing prefs
-                                // a solution would be using a list(visible to key)
-                                AnimatedVisibility(visible = it != null) {
-                                    if (it != null)
-                                        SettingsActivity.settingsContainer[it]?.Preference()
+                        groupSettings(settings).forEach { (titleId, items) ->
+                            SettingsGroup(titleId?.let { stringResource(it) }) {
+                                val first = items.firstOrNull { it != null }
+                                items.forEach {
+                                    // this only animates appearing prefs
+                                    // a solution would be using a list(visible to key)
+                                    AnimatedVisibility(visible = it != null) {
+                                        if (it != null)
+                                            SettingsItem(it == first) { SettingsActivity.settingsContainer[it]?.Preference() }
+                                    }
                                 }
                             }
                         }
@@ -110,6 +129,16 @@ fun SearchSettingsScreen(
     )
 }
 
+/** Splits the list at category titles (Int), without losing any setting. Categories without visible settings are removed. */
+internal fun groupSettings(settings: List<Any?>): List<Pair<Int?, List<Any?>>> {
+    val groups = mutableListOf<Pair<Int?, MutableList<Any?>>>(null to mutableListOf())
+    settings.forEach {
+        if (it is Int) groups.add(it to mutableListOf())
+        else groups.last().second.add(it)
+    }
+    return groups.filter { group -> group.second.any { it != null } }
+}
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun <T: Any?> SearchScreen(
@@ -119,6 +148,8 @@ fun <T: Any?> SearchScreen(
     itemContent: @Composable (T) -> Unit,
     icon: @Composable (() -> Unit)? = null,
     menu: List<Pair<String, () -> Unit>>? = null,
+    largeTitle: Boolean = true, // the title is composed twice if true, so this should not be used for text fields
+    showSearchBar: Boolean = false, // instead of the icon
     content: @Composable (ColumnScope.() -> Unit)? = null,
 ) {
     // searchText and showSearch should have the same remember or rememberSaveable
@@ -126,8 +157,12 @@ fun <T: Any?> SearchScreen(
     // keyboard in unexpected situations such as going back from another screen, which is rather annoying
     var searchText by remember { mutableStateOf(TextFieldValue()) }
     var showSearch by remember { mutableStateOf(false) }
-    Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top))
-    { innerPadding ->
+    val scrollBehavior = TopAppBarDefaults.exitUntilCollapsedScrollBehavior()
+    Scaffold(
+        modifier = Modifier.nestedScroll(scrollBehavior.nestedScrollConnection),
+        containerColor = settingsBackground,
+        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal + WindowInsetsSides.Top)
+    ) { innerPadding ->
         Column(Modifier.fillMaxSize().padding(innerPadding)) {
 
             fun setShowSearch(value: Boolean) {
@@ -139,20 +174,18 @@ fun <T: Any?> SearchScreen(
                 else onClickBack()
             }
             Surface(
-                color = MaterialTheme.colorScheme.surfaceContainer,
+                color = settingsBackground,
             ) {
                 Column {
-                    TopAppBar(
-                        title = title,
-                        windowInsets = WindowInsets(0),
-                        navigationIcon = {
-                            BackButton {
-                                if (showSearch) setShowSearch(false)
-                                else onClickBack()
-                            }
-                        },
-                        actions = {
-                            if (icon == null)
+                    val navigationIcon = @Composable {
+                        BackButton {
+                            if (showSearch) setShowSearch(false)
+                            else onClickBack()
+                        }
+                    }
+                    val actions: @Composable RowScope.() -> Unit = {
+                            if (icon == null && showSearchBar) Unit
+                            else if (icon == null)
                                 IconButton(onClick = { setShowSearch(!showSearch) }) { SearchIcon() }
                             else
                                 icon()
@@ -174,8 +207,30 @@ fun <T: Any?> SearchScreen(
                                         }
                                     }
                                 }
-                        },
+                    }
+                    val colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = settingsBackground,
+                        scrolledContainerColor = settingsBackground
                     )
+                    if (largeTitle && !showSearch && !isWideScreen())
+                        LargeTopAppBar(
+                            title = title,
+                            windowInsets = WindowInsets(0),
+                            navigationIcon = navigationIcon,
+                            actions = actions,
+                            colors = colors,
+                            scrollBehavior = scrollBehavior
+                        )
+                    else
+                        TopAppBar(
+                            title = title,
+                            windowInsets = WindowInsets(0),
+                            navigationIcon = navigationIcon,
+                            actions = actions,
+                            colors = colors
+                        )
+                    if (showSearchBar && !showSearch)
+                        SearchBarButton { setShowSearch(true) }
                     ExpandableSearchField(
                         expanded = showSearch,
                         onDismiss = { setShowSearch(false) },
@@ -185,7 +240,10 @@ fun <T: Any?> SearchScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp, vertical = 8.dp),
                         colors = TextFieldDefaults.colors(
-                            focusedContainerColor = MaterialTheme.colorScheme.surface
+                            focusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                            unfocusedContainerColor = MaterialTheme.colorScheme.surfaceBright,
+                            focusedIndicatorColor = Color.Transparent,
+                            unfocusedIndicatorColor = Color.Transparent
                         )
                     )
                 }
@@ -198,16 +256,37 @@ fun <T: Any?> SearchScreen(
                 } else {
                     val items = filteredItems(searchText.text)
                     Scaffold(
-                        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)
+                        contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+                        containerColor = Color.Transparent
                     ) { innerPadding ->
                         LazyColumn(contentPadding = innerPadding) {
-                            items(items) {
-                                itemContent(it)
+                            itemsIndexed(items) { i, item ->
+                                SettingsListItem(i == 0, i == items.lastIndex) { itemContent(item) }
                             }
                         }
                     }
                 }
             }
+        }
+    }
+}
+
+/** Looks like a search field, but only opens the actual one. This avoids showing the keyboard without need. */
+@Composable
+private fun SearchBarButton(onClick: () -> Unit) {
+    Surface(
+        onClick = onClick,
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 16.dp),
+        shape = CircleShape,
+        color = MaterialTheme.colorScheme.surfaceBright,
+    ) {
+        Row(
+            Modifier.heightIn(min = 52.dp).padding(horizontal = 16.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            SearchIcon()
+            Text(stringResource(R.string.search_settings), color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
 }
@@ -239,6 +318,7 @@ fun ExpandableSearchField(
                 else onSearchChange(TextFieldValue())
             }) { CloseIcon(android.R.string.cancel) } },
             singleLine = true,
+            shape = CircleShape,
             colors = colors,
             textStyle = contentTextDirectionStyle,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search)

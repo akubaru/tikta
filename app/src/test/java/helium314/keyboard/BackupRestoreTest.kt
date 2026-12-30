@@ -6,6 +6,7 @@ import android.provider.MediaStore
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.prefs
@@ -208,5 +209,42 @@ class BackupRestoreTest {
         setData(KeyboardTheme.STYLE_MATERIAL)
         assertTrue(restoreMaybeEncryptedBackup(context, backup, null))
         checkData(KeyboardTheme.STYLE_HOLO)
+    }
+
+    /** finds every setting that has a default value, and checks whether a changed value is restored with the correct type */
+    @Test fun restoresAllSettings() {
+        val expected = mutableMapOf<String, Any>()
+        val defaults = Defaults::class.java.declaredFields.onEach { it.isAccessible = true }.associate { it.name to it.get(Defaults) }
+        Settings::class.java.declaredFields.filter { it.type == String::class.java && it.name in defaults }.forEach {
+            it.isAccessible = true
+            val value: Any = when (val default = defaults[it.name]) {
+                is Boolean -> !default
+                is Int -> default + 1
+                is Long -> default + 1
+                is Float -> default + 0.25f
+                is String -> default + "x"
+                else -> return@forEach
+            }
+            expected[it.get(null) as String] = value
+        }
+        assertTrue(expected.size > 80, "only found ${expected.size} settings")
+        context.prefs().edit(true) {
+            expected.forEach { (key, value) ->
+                when (value) {
+                    is Boolean -> putBoolean(key, value)
+                    is Int -> putInt(key, value)
+                    is Long -> putLong(key, value)
+                    is Float -> putFloat(key, value)
+                    is String -> putString(key, value)
+                }
+            }
+        }
+        BackupEncryption.storeKey(context, BackupEncryption.createKey())
+        val backup = createEncryptedBackup(context)
+        context.prefs().edit(true) { clear() }
+        assertTrue(restoreMaybeEncryptedBackup(context, backup, null))
+        val restored = context.prefs().all
+        expected.forEach { (key, value) -> assertEquals(value, restored[key], key) }
+        println("restored ${expected.size} settings")
     }
 }

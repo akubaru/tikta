@@ -32,6 +32,7 @@ import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.preferences.SliderPreference
 import helium314.keyboard.settings.preferences.SwitchPreference
+import helium314.keyboard.settings.preferences.TryKeyboardField
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.dialogs.ColorThemePickerDialog
 import helium314.keyboard.settings.dialogs.CustomizeIconsDialog
@@ -59,6 +60,8 @@ fun AppearanceScreen(
     val items = listOf(
         R.string.settings_screen_theme,
         Settings.PREF_THEME_STYLE,
+        if (prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE) == KeyboardTheme.STYLE_EXPRESSIVE)
+            Settings.PREF_KEY_SHAPE else null,
         Settings.PREF_ICON_STYLE,
         Settings.PREF_ACCENT_SHIFTED_ICON,
         Settings.PREF_CUSTOM_ICON_NAMES,
@@ -98,7 +101,8 @@ fun AppearanceScreen(
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_appearance),
-        settings = items
+        settings = items,
+        header = { TryKeyboardField() }
     )
 }
 
@@ -123,6 +127,14 @@ fun createAppearanceSettings(context: Context) = listOf(
             KeyboardIconsSet.needsReload = true // only relevant for Settings.PREF_CUSTOM_ICON_NAMES
             KeyboardSwitcher.getInstance().setThemeNeedsReload()
         }
+    },
+    Setting(context, Settings.PREF_KEY_SHAPE, R.string.key_shape) { setting ->
+        val items = listOf(
+            stringResource(R.string.key_shape_round) to KeyboardTheme.KEY_SHAPE_ROUND,
+            stringResource(R.string.key_shape_soft) to KeyboardTheme.KEY_SHAPE_SOFT,
+            stringResource(R.string.key_shape_square) to KeyboardTheme.KEY_SHAPE_SQUARE,
+        )
+        ListPreference(setting, items, Defaults.PREF_KEY_SHAPE) { KeyboardSwitcher.getInstance().setThemeNeedsReload() }
     },
     Setting(context, Settings.PREF_ICON_STYLE, R.string.icon_style) { setting ->
         val ctx = LocalContext.current

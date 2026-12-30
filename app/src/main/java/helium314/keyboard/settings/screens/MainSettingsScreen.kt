@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.screens
 
+import androidx.annotation.StringRes
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -12,7 +13,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -25,7 +28,11 @@ import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.preferences.BackupRestorePreference
+import helium314.keyboard.settings.preferences.IconAccent
+import helium314.keyboard.settings.preferences.LocalIconAccent
 import helium314.keyboard.settings.preferences.Preference
+import helium314.keyboard.settings.preferences.SettingsGroup
+import helium314.keyboard.settings.preferences.SettingsItem
 import helium314.keyboard.latin.utils.previewDark
 import helium314.keyboard.settings.screens.gesturedata.END_DATE_EPOCH_MILLIS
 import helium314.keyboard.settings.screens.gesturedata.TWO_WEEKS_IN_MILLIS
@@ -45,77 +52,58 @@ fun MainSettingsScreen(
     onClickDictionaries: () -> Unit,
     onClickBack: () -> Unit,
 ) {
+    val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
+    @Composable
+    fun Screen(title: Int, icon: Int, description: String? = null, onClick: () -> Unit) =
+        Preference(stringResource(title), onClick, description = description, icon = icon) { NextScreenIcon() }
+
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.ime_settings),
         settings = emptyList(),
+        showSearchBar = true
     ) {
-        val enabledSubtypes = SubtypeSettings.getEnabledSubtypes(true)
-        Scaffold(contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom)) { innerPadding ->
+        Scaffold(
+            contentWindowInsets = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom),
+            containerColor = Color.Transparent
+        ) { innerPadding ->
             Column(
                 Modifier.verticalScroll(rememberScrollState()).then(Modifier.padding(innerPadding))
             ) {
-                Preference(
-                    name = stringResource(R.string.language_and_layouts_title),
-                    description = enabledSubtypes.joinToString(", ") { it.displayName() },
-                    onClick = onClickLanguage,
-                    icon = R.drawable.ic_settings_languages
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_preferences),
-                    onClick = onClickPreferences,
-                    icon = R.drawable.ic_settings_preferences
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_appearance),
-                    onClick = onClickAppearance,
-                    icon = R.drawable.ic_settings_appearance
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_toolbar),
-                    onClick = onClickToolbar,
-                    icon = R.drawable.ic_settings_toolbar
-                ) { NextScreenIcon() }
-                if (JniUtils.sHaveGestureLib)
-                    Preference(
-                        name = stringResource(R.string.settings_screen_gesture),
-                        onClick = onClickGestureTyping,
-                        icon = R.drawable.ic_settings_gesture
-                    ) { NextScreenIcon() }
-                // we don't even show the menu if data gathering phase ended more than 2 weeks ago
-                if (JniUtils.sHaveGestureLib && System.currentTimeMillis() < END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS)
-                    Preference(
-                        name = stringResource(R.string.gesture_data_screen),
-                        onClick = onClickDataGathering,
-                        icon = R.drawable.ic_settings_gesture
-                    ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_correction),
-                    onClick = onClickTextCorrection,
-                    icon = R.drawable.ic_settings_correction
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_secondary_layouts),
-                    onClick = onClickLayouts,
-                    icon = R.drawable.ic_settings_layout
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.dictionary_settings_category),
-                    onClick = onClickDictionaries,
-                    icon = R.drawable.ic_dictionary
-                ) { NextScreenIcon() }
-                Preference(
-                    name = stringResource(R.string.settings_screen_advanced),
-                    onClick = onClickAdvanced,
-                    icon = R.drawable.ic_settings_advanced
-                ) { NextScreenIcon() }
-                BackupRestorePreference(stringResource(R.string.backup_restore_title), R.drawable.ic_settings_backup)
-                Preference(
-                    name = stringResource(R.string.settings_screen_about),
-                    onClick = onClickAbout,
-                    icon = R.drawable.ic_settings_about
-                ) { NextScreenIcon() }
+                MenuGroup(R.string.settings_group_typing, IconAccent.PRIMARY, listOfNotNull(
+                    { Screen(R.string.language_and_layouts_title, R.drawable.ic_settings_languages,
+                        enabledSubtypes.joinToString(", ") { it.displayName() }, onClickLanguage) },
+                    { Screen(R.string.settings_screen_preferences, R.drawable.ic_settings_preferences, onClick = onClickPreferences) },
+                    if (!JniUtils.sHaveGestureLib) null else {
+                        { Screen(R.string.settings_screen_gesture, R.drawable.ic_settings_gesture, onClick = onClickGestureTyping) }
+                    },
+                    // we don't even show the menu if data gathering phase ended more than 2 weeks ago
+                    if (!JniUtils.sHaveGestureLib || System.currentTimeMillis() >= END_DATE_EPOCH_MILLIS + TWO_WEEKS_IN_MILLIS) null else {
+                        { Screen(R.string.gesture_data_screen, R.drawable.ic_settings_gesture, onClick = onClickDataGathering) }
+                    },
+                    { Screen(R.string.settings_screen_correction, R.drawable.ic_settings_correction, onClick = onClickTextCorrection) },
+                    { Screen(R.string.dictionary_settings_category, R.drawable.ic_dictionary, onClick = onClickDictionaries) },
+                ))
+                MenuGroup(R.string.settings_group_look, IconAccent.TERTIARY, listOf(
+                    { Screen(R.string.settings_screen_appearance, R.drawable.ic_settings_appearance, onClick = onClickAppearance) },
+                    { Screen(R.string.settings_screen_toolbar, R.drawable.ic_settings_toolbar, onClick = onClickToolbar) },
+                    { Screen(R.string.settings_screen_secondary_layouts, R.drawable.ic_settings_layout, onClick = onClickLayouts) },
+                ))
+                MenuGroup(R.string.settings_group_other, IconAccent.SECONDARY, listOf(
+                    { BackupRestorePreference(stringResource(R.string.backup_restore_title), R.drawable.ic_settings_backup) },
+                    { Screen(R.string.settings_screen_advanced, R.drawable.ic_settings_advanced, onClick = onClickAdvanced) },
+                    { Screen(R.string.settings_screen_about, R.drawable.ic_settings_about, onClick = onClickAbout) },
+                ))
             }
+        }
+    }
+}
+
+@Composable
+private fun MenuGroup(@StringRes title: Int, accent: IconAccent, items: List<@Composable () -> Unit>) {
+    CompositionLocalProvider(LocalIconAccent provides accent) {
+        SettingsGroup(stringResource(title)) {
+            items.forEachIndexed { i, item -> SettingsItem(i == 0, item) }
         }
     }
 }

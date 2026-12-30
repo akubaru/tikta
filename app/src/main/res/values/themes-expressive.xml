@@ -5,7 +5,6 @@
     Based on the Rounded style, only the differences are set here.
 -->
 <resources xmlns:android="http://schemas.android.com/apk/res/android">
-    <dimen name="expressive_key_radius">14dp</dimen>
     <fraction name="expressive_horizontal_gap">1.3%p</fraction>
     <fraction name="expressive_vertical_gap">4.0%p</fraction>
 
@@ -20,6 +19,13 @@
         <item name="popupKeysKeyboardStyle">@style/PopupKeysKeyboard.Expressive</item>
         <item name="popupKeysKeyboardViewStyle">@style/PopupKeysKeyboardView.Expressive</item>
         <item name="suggestionWordStyle">@style/SuggestionWord.Expressive</item>
+        <!-- round key shape, the other shapes are applied on top of the theme -->
+        <item name="expressiveKeyRadius">14dp</item>
+        <item name="expressivePressedKeyRadius">500dp</item>
+        <item name="expressiveFunctionalKeyRadius">500dp</item>
+        <item name="expressivePressedFunctionalKeyRadius">14dp</item>
+        <item name="expressivePanelRadius">16dp</item>
+        <item name="expressiveHintPadding">5dp</item>
     </style>
 
     <style name="Keyboard.Expressive" parent="Keyboard">
@@ -37,14 +43,14 @@
         <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
-        <item name="keyHintLetterPadding">5dp</item>
+        <item name="keyHintLetterPadding">?attr/expressiveHintPadding</item>
     </style>
 
     <style name="MainKeyboardView.Expressive" parent="MainKeyboardView.Rounded_Base">
         <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
-        <item name="keyHintLetterPadding">5dp</item>
+        <item name="keyHintLetterPadding">?attr/expressiveHintPadding</item>
         <item name="keyPreviewBackground">@drawable/key_preview_expressive</item>
     </style>
 
@@ -52,14 +58,14 @@
         <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
-        <item name="keyHintLetterPadding">5dp</item>
+        <item name="keyHintLetterPadding">?attr/expressiveHintPadding</item>
     </style>
 
     <style name="ClipboardHistoryView.Expressive" parent="ClipboardHistoryView.Rounded_Base">
         <item name="keyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="functionalKeyBackground">@drawable/btn_key_borderless_expressive</item>
         <item name="spacebarNoBorderBackground">@drawable/btn_spacebar_borderless_expressive</item>
-        <item name="keyHintLetterPadding">5dp</item>
+        <item name="keyHintLetterPadding">?attr/expressiveHintPadding</item>
     </style>
 
     <style name="PopupKeysKeyboardView.Expressive" parent="PopupKeysKeyboardView.Rounded_Base">
@@ -71,6 +77,27 @@
 
     <style name="SuggestionWord.Expressive" parent="SuggestionWord.Rounded_Base">
         <item name="android:background">@drawable/btn_suggestion_expressive</item>
+    </style>
+
+    <!-- key shapes, see KeyboardTheme.applyKeyShape -->
+    <style name="ExpressiveKeyShape" />
+
+    <style name="ExpressiveKeyShape.Soft">
+        <item name="expressiveKeyRadius">8dp</item>
+        <item name="expressivePressedKeyRadius">16dp</item>
+        <item name="expressiveFunctionalKeyRadius">8dp</item>
+        <item name="expressivePressedFunctionalKeyRadius">16dp</item>
+        <item name="expressivePanelRadius">12dp</item>
+        <item name="expressiveHintPadding">4dp</item>
+    </style>
+
+    <style name="ExpressiveKeyShape.Square">
+        <item name="expressiveKeyRadius">2dp</item>
+        <item name="expressivePressedKeyRadius">8dp</item>
+        <item name="expressiveFunctionalKeyRadius">2dp</item>
+        <item name="expressivePressedFunctionalKeyRadius">8dp</item>
+        <item name="expressivePanelRadius">4dp</item>
+        <item name="expressiveHintPadding">3dp</item>
     </style>
 
     <!-- with key borders -->

@@ -2,6 +2,9 @@
 package helium314.keyboard
 
 import android.content.Context
+import android.graphics.drawable.GradientDrawable
+import android.view.ContextThemeWrapper
+import androidx.core.content.ContextCompat
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
 import androidx.test.core.app.ApplicationProvider
@@ -36,6 +39,20 @@ class ExpressiveThemeTest {
         assertEquals(R.style.KeyboardTheme_Expressive_Border, KeyboardTheme.getKeyboardTheme(context).mStyleId)
         assertIs<ExpressiveColors>(KeyboardTheme.getColorsForCurrentTheme(context))
         assertEquals(KeyboardTheme.STYLE_ROUNDED, Defaults.PREF_ICON_STYLE(context.prefs()))
+    }
+
+    @Test fun keyShapeChangesCorners() {
+        fun radii(shape: String?): List<Float> {
+            context.prefs().edit { if (shape == null) remove(Settings.PREF_KEY_SHAPE) else putString(Settings.PREF_KEY_SHAPE, shape) }
+            val themed = ContextThemeWrapper(context, KeyboardTheme.getKeyboardTheme(context).mStyleId)
+            KeyboardTheme.applyKeyShape(themed)
+            return listOf(R.drawable.key_expressive_normal, R.drawable.key_expressive_functional)
+                .map { (ContextCompat.getDrawable(themed, it) as GradientDrawable).cornerRadius / context.resources.displayMetrics.density }
+        }
+        assertEquals(listOf(14f, 500f), radii(null))
+        assertEquals(listOf(14f, 500f), radii(KeyboardTheme.KEY_SHAPE_ROUND))
+        assertEquals(listOf(8f, 8f), radii(KeyboardTheme.KEY_SHAPE_SOFT))
+        assertEquals(listOf(2f, 2f), radii(KeyboardTheme.KEY_SHAPE_SQUARE))
     }
 
     @Test fun keyBordersCanBeDisabled() {

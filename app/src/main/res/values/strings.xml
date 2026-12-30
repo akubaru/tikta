@@ -1353,4 +1353,14 @@ New dictionary:
     <string name="about_source_code_description">github.com/akubaru/tikta</string>
     <string name="about_credits">Credits</string>
     <string name="about_credits_description">Tikta is built on HeliBoard, OpenBoard and the Android (AOSP) keyboard. Thanks to everyone who contributed to them!</string>
+    <!-- Settings screens of Tikta -->
+    <string name="search_settings">Search settings</string>
+    <string name="try_keyboard">Try the keyboard here</string>
+    <string name="settings_group_typing">Typing</string>
+    <string name="settings_group_look">Appearance and layout</string>
+    <string name="settings_group_other">Data and more</string>
+    <string name="key_shape">Key shape</string>
+    <string name="key_shape_round">Round</string>
+    <string name="key_shape_soft">Slightly round</string>
+    <string name="key_shape_square">Square</string>
 </resources>

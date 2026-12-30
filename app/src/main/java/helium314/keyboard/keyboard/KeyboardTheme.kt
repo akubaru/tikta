@@ -92,6 +92,21 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         @JvmStatic
         fun hasPillKeys(style: String) = style == STYLE_ROUNDED || style == STYLE_EXPRESSIVE
 
+        const val KEY_SHAPE_ROUND = "round"
+        const val KEY_SHAPE_SOFT = "soft"
+        const val KEY_SHAPE_SQUARE = "square"
+
+        /** adjusts the corners of the keys, this only affects [STYLE_EXPRESSIVE] */
+        @JvmStatic
+        fun applyKeyShape(themeContext: Context) {
+            val shape = when (themeContext.prefs().getString(Settings.PREF_KEY_SHAPE, Defaults.PREF_KEY_SHAPE)) {
+                KEY_SHAPE_SOFT -> R.style.ExpressiveKeyShape_Soft
+                KEY_SHAPE_SQUARE -> R.style.ExpressiveKeyShape_Square
+                else -> return // already set in the theme
+            }
+            themeContext.theme.applyStyle(shape, true)
+        }
+
         // These should be aligned with Keyboard.themeId and Keyboard.Case.keyboardTheme
         // attributes' values in attrs.xml.
         private const val THEME_ID_HOLO_BASE = 0

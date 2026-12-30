@@ -482,4 +482,13 @@
     <string name="about_source_code_description">github.com/akubaru/tikta</string>
     <string name="about_credits">Kredit</string>
     <string name="about_credits_description">Tikta dibangun di atas HeliBoard, OpenBoard, dan keyboard Android (AOSP). Terima kasih untuk semua kontributornya!</string>
+    <string name="search_settings">Cari pengaturan</string>
+    <string name="try_keyboard">Coba keyboard di sini</string>
+    <string name="settings_group_typing">Mengetik</string>
+    <string name="settings_group_look">Tampilan dan tata letak</string>
+    <string name="settings_group_other">Data dan lainnya</string>
+    <string name="key_shape">Bentuk tombol</string>
+    <string name="key_shape_round">Bulat</string>
+    <string name="key_shape_soft">Sedikit membulat</string>
+    <string name="key_shape_square">Kotak</string>
 </resources>
