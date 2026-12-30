@@ -14,9 +14,10 @@ android {
         applicationId = "io.github.akubaru.tikta"
         minSdk = 21
         targetSdk = 37
-        // stay below the next HeliBoard versionCode (4301 for 4.3), settings upgrades compare against it
-        versionCode = 4203
-        versionName = "4.2-tikta2"
+        // Tikta has its own versionName, but versionCode continues from HeliBoard 4.2 (4201): it must never decrease,
+        // and should stay below the next HeliBoard versionCode (4301 for 4.3), settings upgrades compare against it
+        versionCode = 4204
+        versionName = "1.0.0"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
@@ -85,7 +86,8 @@ android {
             }
             variant.outputs.forEach { output ->
                 if (output is com.android.build.api.variant.impl.VariantOutputImpl) {
-                    output.outputFileName = "Tikta_${defaultConfig.versionName}-${variant.buildType}.apk"
+                    val suffix = if (variant.buildType == "release") "" else "-${variant.buildType}"
+                    output.outputFileName = "Tikta-${defaultConfig.versionName}$suffix.apk"
                 }
             }
         }
