@@ -1,14 +1,20 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard
 
+import android.Manifest
+import android.app.Application
 import android.content.Context
 import android.provider.MediaStore
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
+import helium314.keyboard.latin.utils.SubtypeSettings
+import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.protectedPrefs
 import helium314.keyboard.settings.preferences.BackupEncryption
@@ -214,6 +220,7 @@ class BackupRestoreTest {
     /** finds every setting that has a default value, and checks whether a changed value is restored with the correct type */
     @Test fun restoresAllSettings() {
         val expected = mutableMapOf<String, Any>()
+        val subtype = SubtypeSettings.getResourceSubtypesForLocale("fr".constructLocale()).first().toSettingsSubtype().toPref()
         val defaults = Defaults::class.java.declaredFields.onEach { it.isAccessible = true }.associate { it.name to it.get(Defaults) }
         Settings::class.java.declaredFields.filter { it.type == String::class.java && it.name in defaults }.forEach {
             it.isAccessible = true
@@ -222,11 +229,19 @@ class BackupRestoreTest {
                 is Int -> default + 1
                 is Long -> default + 1
                 is Float -> default + 0.25f
-                is String -> default + "x"
+                is String -> when (it.name) { // invalid values are not accepted, or removed when reading settings
+                    "PREF_TOOLBAR_MODE" -> ToolbarMode.HIDDEN.name
+                    "PREF_ENABLED_SUBTYPES", "PREF_SELECTED_SUBTYPE" -> subtype
+                    "PREF_ADDITIONAL_SUBTYPES" -> default
+                    else -> default + "x"
+                }
                 else -> return@forEach
             }
             expected[it.get(null) as String] = value
         }
+        // the contacts setting is disabled when loading settings without having the permission
+        shadowOf(context as Application).grantPermissions(Manifest.permission.READ_CONTACTS)
+        Settings.getInstance().loadSettings(context) // like in the app, changed settings are read immediately
         assertTrue(expected.size > 80, "only found ${expected.size} settings")
         context.prefs().edit(true) {
             expected.forEach { (key, value) ->

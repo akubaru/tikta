@@ -1366,4 +1366,6 @@ New dictionary:
     <string name="key_shape_mixed">Mixed</string>
     <string name="contrast_functional_keys">High contrast functional keys</string>
     <string name="contrast_functional_keys_summary">Only with key borders and dynamic colors</string>
+    <string name="app_language">App language</string>
+    <string name="app_language_system">Same as device</string>
 </resources>

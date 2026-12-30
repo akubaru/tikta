@@ -45,6 +45,15 @@ object SubtypeLocaleUtils {
         }
     }
 
+    /** use the language of [context] for names of languages and layouts */
+    fun updateLanguage(context: Context) {
+        synchronized(this) {
+            initLocked(context)
+            initialized = true
+            clearSubtypeDisplayNameCache()
+        }
+    }
+
     private fun initLocked(context: Context) {
         resources = context.resources
 

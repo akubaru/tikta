@@ -204,7 +204,7 @@ object SubtypeSettings {
         subtypes.map { it.toPref() }.toSortedSet().joinToString(Separators.SETS)
 
     fun init(context: Context) {
-        SubtypeLocaleUtils.init(context) // necessary to get the correct getKeyboardLayoutSetName
+        SubtypeLocaleUtils.init(AppLanguage.wrap(context)) // necessary to get the correct getKeyboardLayoutSetName
 
         // necessary to set system locales at start, because for some weird reason (bug?)
         // LocaleManagerCompat.getSystemLocales(context) sometimes doesn't return all system locales

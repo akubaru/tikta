@@ -28,6 +28,7 @@ import helium314.keyboard.settings.SearchSettingsScreen
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.preferences.BackupRestorePreference
+import helium314.keyboard.settings.preferences.AppLanguagePreference
 import helium314.keyboard.settings.preferences.IconAccent
 import helium314.keyboard.settings.preferences.LocalIconAccent
 import helium314.keyboard.settings.preferences.Preference
@@ -90,6 +91,7 @@ fun MainSettingsScreen(
                     { Screen(R.string.settings_screen_secondary_layouts, R.drawable.ic_settings_layout, onClick = onClickLayouts) },
                 ))
                 MenuGroup(R.string.settings_group_other, IconAccent.SECONDARY, listOf(
+                    { AppLanguagePreference(stringResource(R.string.app_language), R.drawable.ic_settings_app_language) },
                     { BackupRestorePreference(stringResource(R.string.backup_restore_title), R.drawable.ic_settings_backup) },
                     { Screen(R.string.settings_screen_advanced, R.drawable.ic_settings_advanced, onClick = onClickAdvanced) },
                     { Screen(R.string.settings_screen_about, R.drawable.ic_settings_about, onClick = onClickAbout) },
