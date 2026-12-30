@@ -74,6 +74,8 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
     private val prefs by lazy { this.prefs() }
     val prefChanged = MutableStateFlow(0) // simple counter, as the only relevant information is that something changed
     fun prefChanged() = prefChanged.value++
+    /** like [prefChanged], but not for things stored while using the keyboard, e.g. the position in the emoji view */
+    val keyboardSettingChanged = MutableStateFlow(0)
     private val dictUriFlow = MutableStateFlow<Uri?>(null)
     private val cachedDictionaryFile by lazy { File(this.cacheDir.path + File.separator + "temp_dict") }
     private val crashReportFiles = MutableStateFlow<List<File>>(emptyList())
@@ -268,6 +270,7 @@ open class SettingsActivity : ComponentActivity(), SharedPreferences.OnSharedPre
 
     override fun onSharedPreferenceChanged(prefereces: SharedPreferences?, key: String?) {
         prefChanged()
+        if (key == null || Settings.reloadOnChanged(key)) keyboardSettingChanged.value++
         recreateIfLanguageChanged()
     }
 }

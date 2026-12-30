@@ -43,7 +43,8 @@ fun TryKeyboardField() {
     val focusManager = LocalFocusManager.current
     var text by remember { mutableStateOf("") }
     var focused by remember { mutableStateOf(false) }
-    val changes = (ctx.getActivity() as? SettingsActivity)?.prefChanged?.collectAsState()?.value ?: 0
+    // restarting input closes the emoji view, so this must not happen when the keyboard stores the scroll position
+    val changes = (ctx.getActivity() as? SettingsActivity)?.keyboardSettingChanged?.collectAsState()?.value ?: 0
     var shownChanges by remember { mutableIntStateOf(changes) }
     LaunchedEffect(changes) {
         if (changes == shownChanges) return@LaunchedEffect
