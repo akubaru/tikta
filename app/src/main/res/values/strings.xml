@@ -1408,5 +1408,7 @@ New dictionary:
     <string name="open_tools">More tools</string>
     <string name="close_tools">Close tools</string>
     <string name="edit_toolbar">Choose toolbar keys</string>
+    <string name="edit_toolbar_hint">Hold and drag, or tap to move</string>
+    <string name="edit_toolbar_select_keyboard">Select Tikta as keyboard to edit the toolbar</string>
     <string name="combine_with_english">Combine with English</string>
 </resources>

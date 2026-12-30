@@ -64,6 +64,7 @@ import kotlin.math.abs
 import kotlin.math.min
 import androidx.core.content.ContextCompat
 import androidx.core.view.isGone
+import helium314.keyboard.keyboard.ToolbarEditor
 import helium314.keyboard.keyboard.ToolsPanel
 import helium314.keyboard.keyboard.getToolsPanelKeys
 import helium314.keyboard.latin.InputView
@@ -88,7 +89,6 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         fun removeSuggestion(word: String?)
         fun removeExternalSuggestions()
         fun onSwipeDownOnToolbar()
-        fun onEditToolbar()
     }
 
     private val moreSuggestionsContainer: View
@@ -165,12 +165,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         }
 
         // toolbar keys setup (no need to hide them any more when locked, because then suggestion strip is gone anyway
-        for (key in getEnabledToolbarKeys(context.prefs())) {
-            val button = createToolbarKey(context, key)
-            button.layoutParams = toolbarKeyLayoutParams
-            setupKey(button, colors)
-            toolbar.addView(button)
-        }
+        addToolbarKeys()
         for (pinnedKey in getPinnedToolbarKeys(context.prefs())) {
             val button = createToolbarKey(context, pinnedKey)
             button.layoutParams = toolbarKeyLayoutParams
@@ -289,8 +284,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
                 onClick(button)
             },
             onClickEdit = {
-                closeToolsPanel()
-                listener.onEditToolbar()
+                editToolbar {
+                    closeToolbarEditor()
+                    toggleToolsPanel()
+                }
             }
         )
         updateExpandKey()
@@ -301,6 +298,33 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         if (!ToolsPanel.isShowing(inputView)) return
         ToolsPanel.hide(inputView)
         updateExpandKey()
+    }
+
+    private fun addToolbarKeys() {
+        for (key in getEnabledToolbarKeys(context.prefs())) {
+            val button = createToolbarKey(context, key)
+            button.layoutParams = toolbarKeyLayoutParams
+            setupKey(button, Settings.getValues().mColors)
+            if (Settings.getValues().mQuickPinToolbarKeys && pinnedKeys.findViewWithTag<View>(key) != null)
+                button.background = enabledToolKeyBackground
+            toolbar.addView(button)
+        }
+    }
+
+    /** shows a view for choosing and sorting the toolbar keys, [onDone] should call [closeToolbarEditor] */
+    fun editToolbar(onDone: () -> Unit) {
+        val inputView = findInputView() ?: return
+        closeToolsPanel()
+        ToolbarEditor.show(inputView, parent as View, KeyboardSwitcher.getInstance().wrapperView, onDone)
+    }
+
+    fun closeToolbarEditor() {
+        val inputView = findInputView() ?: return
+        if (!ToolbarEditor.isShowing(inputView)) return
+        ToolbarEditor.hide(inputView)
+        toolbar.removeAllViews()
+        addToolbarKeys()
+        updateVoiceKey()
     }
 
     private fun updateExpandKey() {
@@ -414,6 +438,7 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
     override fun onClick(view: View) {
         val tag = view.tag
         if (tag is ToolbarKey) {
+            closeToolsPanel() // otherwise it would cover what is opened by the key
             onClickToolbarKey(view) { listener.onCodeInput(it, Constants.SUGGESTION_STRIP_COORDINATE, Constants.SUGGESTION_STRIP_COORDINATE, false) }
             return
         }

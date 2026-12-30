@@ -4,6 +4,7 @@ package helium314.keyboard.keyboard
 import android.annotation.SuppressLint
 import android.content.Context
 import android.content.SharedPreferences
+import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.graphics.drawable.RippleDrawable
 import android.content.res.ColorStateList
@@ -16,6 +17,7 @@ import android.widget.ImageButton
 import android.widget.ImageView
 import android.widget.LinearLayout
 import android.widget.TextView
+import androidx.annotation.DrawableRes
 import androidx.core.content.ContextCompat
 import androidx.core.graphics.ColorUtils
 import androidx.core.view.isInvisible
@@ -36,11 +38,67 @@ fun getToolsPanelKeys(prefs: SharedPreferences): List<ToolbarKey> {
     return panelKeys.filterNot { it in inToolbar }
 }
 
-private val panelKeys = listOf(
+internal val panelKeys = listOf(
     ToolbarKey.SETTINGS, ToolbarKey.ONE_HANDED, ToolbarKey.RESIZE, ToolbarKey.FLOATING, ToolbarKey.DPAD, ToolbarKey.NUMPAD,
     ToolbarKey.CLIPBOARD, ToolbarKey.EMOJI, ToolbarKey.SELECT_ALL, ToolbarKey.COPY, ToolbarKey.PASTE, ToolbarKey.CUT,
     ToolbarKey.UNDO, ToolbarKey.REDO, ToolbarKey.AUTOCORRECT, ToolbarKey.INCOGNITO, ToolbarKey.SPLIT, ToolbarKey.VOICE
 )
+
+/** Colors and shapes used by [ToolsPanel] and [ToolbarEditor] */
+class ToolTileStyle(private val context: Context) {
+    private val resources = context.resources
+    private val colors = Settings.getValues().mColors
+    val textColor = colors.get(ColorType.KEY_TEXT) or 0xFF000000.toInt()
+    val tileColor = ColorUtils.setAlphaComponent(textColor, 25)
+    val accentColor = colors.get(ColorType.ACTION_KEY_BACKGROUND)
+    val accentTextColor = if (ColorUtils.calculateLuminance(accentColor or 0xFF000000.toInt()) > 0.4) 0xFF1B1B1B.toInt() else 0xFFFFFFFF.toInt()
+    private val isDark = ColorUtils.calculateLuminance(textColor) > 0.5
+    val frameColor = if (isDark) 0 else tileColor
+    /** opaque, for things on top of [frameColor] */
+    val raisedColor = if (isDark) ColorUtils.compositeColors(ColorUtils.setAlphaComponent(textColor, 35), colors.get(ColorType.MAIN_BACKGROUND) or 0xFF000000.toInt())
+        else colors.get(ColorType.KEY_BACKGROUND) or 0xFF000000.toInt()
+
+    fun pill(color: Int) = GradientDrawable().apply {
+        cornerRadius = 100.dpToPx(resources).toFloat()
+        setColor(color)
+    }
+
+    fun withRipple(drawable: Drawable) =
+        RippleDrawable(ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, 50)), drawable, pill(0xFFFFFFFF.toInt()))
+
+    fun icon(@DrawableRes id: Int, color: Int) = ContextCompat.getDrawable(context, id)?.mutate()?.apply { setTint(color) }
+
+    fun createButton(key: ToolbarKey) = createToolbarKey(context, key)
+
+    /** returns the button used for icon, name and the click, and the tile */
+    fun createTile(key: ToolbarKey, inPanel: Boolean): Pair<ImageButton, View> {
+        val button = createButton(key)
+        val isOn = inPanel && button.isActivated && key in toggleKeys
+        val foreground = if (isOn) accentTextColor else textColor
+        val tile = LinearLayout(context).apply {
+            tag = key
+            gravity = Gravity.CENTER_VERTICAL
+            contentDescription = button.contentDescription
+            background = withRipple(pill(if (isOn) accentColor else if (inPanel) tileColor else raisedColor))
+            setPadding(16.dpToPx(resources), 0, 12.dpToPx(resources), 0)
+            val icon = ImageView(context)
+            icon.setImageDrawable(button.drawable?.mutate()?.apply { setTint(foreground) })
+            icon.scaleType = ImageView.ScaleType.FIT_CENTER
+            addView(icon, LinearLayout.LayoutParams(22.dpToPx(resources), 22.dpToPx(resources)))
+            val label = TextView(context)
+            label.text = button.contentDescription
+            label.setTextColor(foreground)
+            label.textSize = 14f
+            label.maxLines = 1
+            label.ellipsize = TextUtils.TruncateAt.END
+            label.setPadding(12.dpToPx(resources), 0, 0, 0)
+            addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
+        }
+        return button to tile
+    }
+
+    private val toggleKeys get() = setOf(ToolbarKey.ONE_HANDED, ToolbarKey.SPLIT, ToolbarKey.INCOGNITO, ToolbarKey.AUTOCORRECT)
+}
 
 /** Shown instead of the keys, contains the tools that are not in the toolbar */
 @SuppressLint("ViewConstructor")
@@ -53,9 +111,7 @@ class ToolsPanel(
     private val onClickTool: (ImageButton) -> Unit,
     onClickEdit: () -> Unit
 ) : LinearLayout(context) {
-    private val colors = Settings.getValues().mColors
-    private val textColor = colors.get(ColorType.KEY_TEXT) or 0xFF000000.toInt()
-    private val rippleColor = ColorStateList.valueOf(ColorUtils.setAlphaComponent(textColor, 50))
+    private val style = ToolTileStyle(context)
     private val columns = (width / 170.dpToPx(resources)).coerceIn(2, 4)
     private val footerHeight = 40.dpToPx(resources)
     private val rows = ((height - navigationBarHeight - footerHeight) / 50.dpToPx(resources)).coerceIn(1, 3)
@@ -65,7 +121,7 @@ class ToolsPanel(
         id = R.id.tools_panel
         orientation = VERTICAL
         isClickable = true // don't let touches through to the keyboard
-        colors.setBackground(this, ColorType.MAIN_BACKGROUND)
+        Settings.getValues().mColors.setBackground(this, ColorType.MAIN_BACKGROUND)
         val side = 12.dpToPx(resources)
         setPadding(side, 4.dpToPx(resources), side, navigationBarHeight)
 
@@ -86,8 +142,8 @@ class ToolsPanel(
             contentDescription = context.getString(R.string.edit_toolbar)
             scaleType = ImageView.ScaleType.CENTER_INSIDE
             setPadding(5.dpToPx(resources))
-            setImageDrawable(ContextCompat.getDrawable(context, R.drawable.ic_tools_edit)?.mutate()?.apply { setTint(textColor) })
-            background = pill(0).apply { setStroke(1.dpToPx(resources), textColor) }.withRipple()
+            setImageDrawable(style.icon(R.drawable.ic_tools_edit, style.textColor))
+            background = style.withRipple(style.pill(0).apply { setStroke(1.dpToPx(resources), style.textColor) })
             setOnClickListener { onClickEdit() }
         }
         footer.addView(edit, FrameLayout.LayoutParams(60.dpToPx(resources), 28.dpToPx(resources), Gravity.END or Gravity.CENTER_VERTICAL))
@@ -101,47 +157,15 @@ class ToolsPanel(
     }
 
     private fun createDot() = View(context).apply {
-        background = pill(textColor)
+        background = style.pill(style.textColor)
         val size = 6.dpToPx(resources)
         layoutParams = LayoutParams(size, size).apply { setMargins(size / 2, 0, size / 2, 0) }
     }
 
-    private fun pill(color: Int) = GradientDrawable().apply {
-        cornerRadius = 100.dpToPx(resources).toFloat()
-        setColor(color)
-    }
-
-    private fun GradientDrawable.withRipple() = RippleDrawable(rippleColor, this, pill(0xFFFFFFFF.toInt()))
-
     private fun createTile(key: ToolbarKey): View {
-        val button = createToolbarKey(context, key) // used for icon, name, and the click
-        val isOn = button.isActivated && key in toggleKeys
-        val background = if (isOn) colors.get(ColorType.ACTION_KEY_BACKGROUND) else ColorUtils.setAlphaComponent(textColor, 25)
-        val foreground = when {
-            !isOn -> textColor
-            ColorUtils.calculateLuminance(background or 0xFF000000.toInt()) > 0.4 -> 0xFF1B1B1B.toInt()
-            else -> 0xFFFFFFFF.toInt()
-        }
-        return LinearLayout(context).apply {
-            tag = key
-            gravity = Gravity.CENTER_VERTICAL
-            contentDescription = button.contentDescription
-            this.background = pill(background).withRipple()
-            setPadding(16.dpToPx(resources), 0, 12.dpToPx(resources), 0)
-            val icon = ImageView(context)
-            icon.setImageDrawable(button.drawable?.mutate()?.apply { setTint(foreground) })
-            icon.scaleType = ImageView.ScaleType.FIT_CENTER
-            addView(icon, LinearLayout.LayoutParams(22.dpToPx(resources), 22.dpToPx(resources)))
-            val label = TextView(context)
-            label.text = button.contentDescription
-            label.setTextColor(foreground)
-            label.textSize = 14f
-            label.maxLines = 1
-            label.ellipsize = TextUtils.TruncateAt.END
-            label.setPadding(12.dpToPx(resources), 0, 0, 0)
-            addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
-            setOnClickListener { onClickTool(button) }
-        }
+        val (button, tile) = style.createTile(key, true)
+        tile.setOnClickListener { onClickTool(button) }
+        return tile
     }
 
     private fun createPage(pageKeys: List<ToolbarKey>) = LinearLayout(context).apply {
@@ -168,21 +192,24 @@ class ToolsPanel(
     }
 
     companion object {
-        private val toggleKeys = setOf(ToolbarKey.ONE_HANDED, ToolbarKey.SPLIT, ToolbarKey.INCOGNITO, ToolbarKey.AUTOCORRECT)
-
         /** places the panel over [wrapper], which contains the keys */
         fun show(inputView: ViewGroup, wrapper: View, keys: List<ToolbarKey>, onClickTool: (ImageButton) -> Unit, onClickEdit: () -> Unit) {
             hide(inputView)
             val panel = ToolsPanel(inputView.context, keys, wrapper.height, wrapper.width,
                 KeyboardSwitcher.getInstance().visibleKeyboardView.paddingBottom, onClickTool, onClickEdit)
+            addOver(inputView, wrapper, panel, 0)
+        }
+
+        /** adds [view] at the position of [wrapper], but [extraHeight] higher */
+        fun addOver(inputView: ViewGroup, wrapper: View, view: View, extraHeight: Int) {
             val inputLocation = IntArray(2)
             val wrapperLocation = IntArray(2)
             inputView.getLocationInWindow(inputLocation)
             wrapper.getLocationInWindow(wrapperLocation)
-            val layoutParams = FrameLayout.LayoutParams(wrapper.width, wrapper.height, Gravity.BOTTOM or Gravity.LEFT)
+            val layoutParams = FrameLayout.LayoutParams(wrapper.width, wrapper.height + extraHeight, Gravity.BOTTOM or Gravity.LEFT)
             layoutParams.leftMargin = wrapperLocation[0] - inputLocation[0]
             layoutParams.bottomMargin = inputLocation[1] + inputView.height - wrapperLocation[1] - wrapper.height
-            inputView.addView(panel, layoutParams)
+            inputView.addView(view, layoutParams)
         }
 
         fun isShowing(inputView: ViewGroup) = inputView.findViewById<View>(R.id.tools_panel) != null

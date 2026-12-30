@@ -255,6 +255,7 @@ public final class KeyboardSwitcher {
         mClipboardHistoryView.setVisibility(View.GONE);
         mClipboardHistoryView.stopClipboardHistory();
         mSuggestionStripView.closeToolsPanel();
+        mSuggestionStripView.closeToolbarEditor();
         updateStripPadding();
     }
 
@@ -293,8 +294,31 @@ public final class KeyboardSwitcher {
     /** closes everything that is shown on top of the keyboard */
     public void closeOverlays() {
         stopResizing();
-        if (mSuggestionStripView != null)
+        if (mSuggestionStripView != null) {
             mSuggestionStripView.closeToolsPanel();
+            mSuggestionStripView.closeToolbarEditor();
+        }
+    }
+
+    private boolean mToolbarEditorRequested = false;
+
+    /** the toolbar editor will be shown the next time the keyboard is used in a text field of this app */
+    public void requestToolbarEditor() {
+        mToolbarEditorRequested = true;
+    }
+
+    public void showToolbarEditorIfRequested(final String packageName) {
+        if (!mToolbarEditorRequested || !mThemeContext.getPackageName().equals(packageName)) return;
+        mToolbarEditorRequested = false;
+        // needs the size of the keyboard
+        mCurrentInputView.postDelayed(() -> {
+            if (!mKeyboardViewWrapper.isShown() || !mSuggestionStripView.isShown()) return;
+            mSuggestionStripView.editToolbar(() -> {
+                mSuggestionStripView.closeToolbarEditor();
+                mLatinIME.requestHideSelf(0);
+                return kotlin.Unit.INSTANCE;
+            });
+        }, 200);
     }
 
     public void toggleLayout(@NonNull LayoutDirective.Utility layout, int autoCapsFlags, @Nullable RecapitalizeMode recapitalizeMode) {
@@ -701,6 +725,7 @@ public final class KeyboardSwitcher {
             mSuggestionStripView.setVisibility(View.GONE);
             mStripContainer.setVisibility(getSecondaryStripVisibility());
             mClipboardStripScrollView.setVisibility(View.GONE);
+            closeOverlays(); // they would cover this view
             mEmojiTabStripView.setVisibility(View.VISIBLE);
             mClipboardHistoryView.setVisibility(View.GONE);
             mEmojiPalettesView.startEmojiPalettes(mKeyboardView.getKeyVisualAttribute(),
@@ -722,6 +747,7 @@ public final class KeyboardSwitcher {
             mSuggestionStripView.setVisibility(View.GONE);
             mStripContainer.setVisibility(getSecondaryStripVisibility());
             mClipboardStripScrollView.post(() -> mClipboardStripScrollView.fullScroll(HorizontalScrollView.FOCUS_RIGHT));
+            closeOverlays(); // they would cover this view
             mClipboardStripScrollView.setVisibility(View.VISIBLE);
             mEmojiPalettesView.setVisibility(View.GONE);
             mClipboardHistoryView.startClipboardHistory(mLatinIME.getClipboardHistoryManager(), mKeyboardView.getKeyVisualAttribute(),

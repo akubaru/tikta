@@ -93,7 +93,6 @@ import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
 import helium314.keyboard.settings.SettingsActivity;
 import helium314.keyboard.settings.SettingsActivity2;
-import helium314.keyboard.settings.SettingsDestination;
 import kotlin.Unit;
 
 import java.io.FileDescriptor;
@@ -1020,6 +1019,8 @@ public class LatinIME extends InputMethodService implements
                 currentSettingsValues.mGestureTrailEnabled,
                 currentSettingsValues.mGestureFloatingPreviewTextEnabled);
 
+        switcher.showToolbarEditorIfRequested(editorInfo.packageName);
+
         if (TRACE) Debug.startMethodTracing("/data/trace/latinime");
     }
 
@@ -1165,11 +1166,6 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onSwipeDownOnToolbar() {
         requestHideSelf(0);
-    }
-
-    @Override
-    public void onEditToolbar() {
-        launchSettings(SettingsDestination.Toolbar);
     }
 
     @Override
@@ -1757,11 +1753,6 @@ public class LatinIME extends InputMethodService implements
     }
 
     void launchSettings() {
-        launchSettings(null);
-    }
-
-    /** opens settings at the given screen, or the main screen if null */
-    public void launchSettings(@Nullable final String screen) {
         mInputLogic.commitTyped(mSettings.getCurrent(), LastComposedWord.NOT_A_SEPARATOR);
         requestHideSelf(0);
         final MainKeyboardView mainKeyboardView = mKeyboardSwitcher.getMainKeyboardView();
@@ -1773,7 +1764,6 @@ public class LatinIME extends InputMethodService implements
         intent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK
                 | Intent.FLAG_ACTIVITY_RESET_TASK_IF_NEEDED
                 | Intent.FLAG_ACTIVITY_CLEAR_TOP);
-        if (screen != null) intent.putExtra(SettingsActivity.EXTRA_SCREEN, screen);
         startActivity(intent);
     }
 
