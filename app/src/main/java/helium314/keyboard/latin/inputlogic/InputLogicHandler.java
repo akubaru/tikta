@@ -13,6 +13,7 @@ import android.os.Message;
 import helium314.keyboard.latin.LatinIME;
 import helium314.keyboard.latin.SuggestedWords;
 import helium314.keyboard.latin.common.InputPointers;
+import helium314.keyboard.latin.gesture.GlideTyping;
 
 /**
  * A helper to manage deferred tasks for the input logic.
@@ -81,6 +82,9 @@ class InputLogicHandler implements Handler.Callback {
                 // Batch input has ended or canceled while the message was being delivered.
                 return;
             }
+            // the built-in engine checks the entire path each time, so skip previews if it's too slow for them
+            if (!isTailBatchInput && GlideTyping.isUsed() && mNonUIThreadHandler.hasMessages(MSG_GET_SUGGESTED_WORDS))
+                return;
             mInputLogic.mWordComposer.setBatchInputPointers(batchPointers);
             getSuggestedWords(() -> mInputLogic.getSuggestedWords(
                 isTailBatchInput ? SuggestedWords.INPUT_STYLE_TAIL_BATCH : SuggestedWords.INPUT_STYLE_UPDATE_BATCH, sequenceNumber,
@@ -94,7 +98,8 @@ class InputLogicHandler implements Handler.Callback {
         final SuggestedWords suggestedWordsToShowSuggestions;
         // We're now inside the callback. This always runs on the Non-UI thread,
         // no matter what thread updateBatchInput was originally called on.
-        if (suggestedWordsForBatchInput.isEmpty()) {
+        // no result of the built-in engine means that no word matches, then old suggestions must not be used
+        if (suggestedWordsForBatchInput.isEmpty() && !GlideTyping.isUsed()) {
             // Use old suggestions if we don't have any new ones.
             // Previous suggestions are found in InputLogic#mSuggestedWords.
             // Since these are the most recent ones and we just recomputed

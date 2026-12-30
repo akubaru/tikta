@@ -47,6 +47,7 @@ import helium314.keyboard.keyboard.emoji.EmojiSearchActivity;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivityKt;
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
+import helium314.keyboard.latin.gesture.GlideTyping;
 import helium314.keyboard.latin.common.InsetsOutlineProvider;
 import helium314.keyboard.dictionarypack.DictionaryPackConstants;
 import helium314.keyboard.event.Event;
@@ -632,6 +633,7 @@ public class LatinIME extends InputMethodService implements
         if (mainKeyboardView != null) {
             mainKeyboardView.setMainDictionaryAvailability(isMainDictionaryAvailable);
         }
+        if (isMainDictionaryAvailable) mHandler.post(this::prepareGlideTyping);
         if (mHandler.hasPendingWaitForDictionaryLoad()) {
             mHandler.cancelWaitForDictionaryLoad();
             mHandler.postResumeSuggestions(false /* shouldDelay */);
@@ -706,6 +708,7 @@ public class LatinIME extends InputMethodService implements
     @Override
     public void onDestroy() {
         mClipboardHistoryManager.onDestroy();
+        GlideTyping.release();
         mDictionaryFacilitator.closeDictionaries();
         mSettings.onDestroy();
         if (foldableObserver != null)
@@ -1006,6 +1009,7 @@ public class LatinIME extends InputMethodService implements
             }
         }
 
+        prepareGlideTyping();
         mainKeyboardView.setMainDictionaryAvailability(mDictionaryFacilitator.hasAtLeastOneInitializedMainDictionary());
         mainKeyboardView.setKeyPreviewPopupEnabled(currentSettingsValues.mKeyPreviewPopupOn);
         mainKeyboardView.setSlidingKeyInputPreviewEnabled(currentSettingsValues.mSlidingKeyInputPreviewEnabled);
@@ -1062,6 +1066,7 @@ public class LatinIME extends InputMethodService implements
         // Should do the following in onFinishInputInternal but until JB MR2 it's not called :(
         mInputLogic.finishInput();
         mKeyboardActionListener.resetMetaState();
+        GlideTyping.releaseLater();
     }
 
     protected void deallocateMemory() {
@@ -1451,8 +1456,14 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void onStartBatchInput() {
+        prepareGlideTyping();
         mInputLogic.onStartBatchInput(mSettings.getCurrent(), mKeyboardSwitcher, mHandler);
         mGestureConsumer.onGestureStarted(mRichImm.getCurrentSubtypeLocale(), mKeyboardSwitcher.getKeyboard());
+    }
+
+    /** Loading takes some time, so this should be called as soon as the keyboard or dictionaries are known. */
+    private void prepareGlideTyping() {
+        GlideTyping.prepare(this, mKeyboardSwitcher.getKeyboard(), mDictionaryFacilitator);
     }
 
     public void onUpdateBatchInput(final InputPointers batchPointers) {

@@ -18,6 +18,7 @@ import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_AUTO_CORRECT_USING_NON_WHITE_LISTED_SUGGESTION
 import helium314.keyboard.latin.define.DecoderSpecificConstants.SHOULD_REMOVE_PREVIOUSLY_REJECTED_SUGGESTION
 import helium314.keyboard.latin.dictionary.Dictionary
+import helium314.keyboard.latin.gesture.GlideTyping
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.settings.SettingsValuesForSuggestion
 import helium314.keyboard.latin.suggestions.SuggestionStripView
@@ -273,10 +274,11 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
         settingsValuesForSuggestion: SettingsValuesForSuggestion,
         inputStyle: Int, isCorrectionEnabled: Boolean, sequenceNumber: Int
     ): SuggestedWords {
-        val suggestionResults = mDictionaryFacilitator.getSuggestionResults(
-            wordComposer.composedDataSnapshot, ngramContext, keyboard,
-            settingsValuesForSuggestion, SESSION_ID_GESTURE, inputStyle
-        )
+        val suggestionResults = if (GlideTyping.isUsed) getBuiltInGlideResults(wordComposer, ngramContext, keyboard)
+            else mDictionaryFacilitator.getSuggestionResults(
+                wordComposer.composedDataSnapshot, ngramContext, keyboard,
+                settingsValuesForSuggestion, SESSION_ID_GESTURE, inputStyle
+            )
 
         // For transforming words that don't come from a dictionary, because it's our best bet
         val locale = mDictionaryFacilitator.mainLocale
@@ -350,6 +352,22 @@ class Suggest(private val mDictionaryFacilitator: DictionaryFacilitator) {
             suggestionsList[i] = useDefaultEmojiSkinTone(suggestionsList[i])
         }
     }
+
+    private fun getBuiltInGlideResults(wordComposer: WordComposer, ngramContext: NgramContext, keyboard: Keyboard): SuggestionResults {
+        val results = SuggestionResults(SuggestedWords.MAX_SUGGESTIONS, ngramContext.isBeginningOfSentenceContext, false)
+        val source = GlideDictionary(mDictionaryFacilitator.mainLocale)
+        GlideTyping.getWords(wordComposer.composedDataSnapshot.mInputPointers, keyboard, SuggestedWords.MAX_SUGGESTIONS)
+            .filter { mDictionaryFacilitator.isAllowedWord(it.first) }
+            .forEach { (word, relativeScore) ->
+                // similar scale as results of the gesture library
+                val score = (1_000_000 + (relativeScore * 30_000).toInt()).coerceAtLeast(1)
+                results.add(SuggestedWordInfo(word, "", score, SuggestedWordInfo.KIND_CORRECTION, source,
+                    SuggestedWordInfo.NOT_AN_INDEX, SuggestedWordInfo.NOT_A_CONFIDENCE))
+            }
+        return results
+    }
+
+    private class GlideDictionary(locale: Locale) : Dictionary.PhonyDictionary(TYPE_MAIN, locale)
 
     /** get suggestions based on the current ngram context, with an empty typed word (that's what next word suggestions do)  */
     private fun getNextWordSuggestions(ngramContext: NgramContext, keyboard: Keyboard, inputStyle: Int,

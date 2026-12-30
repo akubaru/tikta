@@ -15,6 +15,7 @@ Tikta does not request the internet permission, and automated release builds fai
 Added in Tikta:
 
 - Expressive theme with round keys that change shape while pressed. On Android 12 and newer, its colors follow the system wallpaper.
+- Built-in glide typing using an open-source engine (experimental, accuracy is not tested yet). It works offline with the installed dictionaries, no additional library is needed.
 - Encrypted backups of settings and data, which can only be opened with your key file
 
 Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
@@ -31,7 +32,6 @@ See the [HeliBoard README](README-HeliBoard.md) for the full list.
 
 These features are planned and not available yet:
 
-- Built-in glide typing using an open-source engine
 - Text templates, clipboard search and a calculator
 
 ## Installation
@@ -79,3 +79,5 @@ The Tikta icon is licensed under GPL-3.0. The HeliBoard icon, which is still par
 Tikta is built on the work of [HeliBoard](https://github.com/HeliBorg/HeliBoard), [OpenBoard](https://github.com/openboard-team/openboard), the [AOSP keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/) and all of their contributors.
 
 The Indonesian dictionary is based on [several open data sources](tools/dict-id/README.md#sources-and-license).
+
+Glide typing uses a modified version of [OpenSwipe](https://github.com/itsdestin/openswipe) by Destin Moss from the [LeanType Swipe Plugin](https://github.com/LeanBitLab/LeanType-Swipe-Plugin) (both MIT), and parts of [LeanType](https://github.com/LeanBitLab/LeanType) (GPL-3.0). See [the engine readme](app/src/main/jni/swipe/README.md) for details.

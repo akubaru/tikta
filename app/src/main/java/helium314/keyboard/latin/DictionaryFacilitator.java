@@ -6,6 +6,8 @@
 
 package helium314.keyboard.latin;
 
+import helium314.keyboard.latin.makedict.WordProperty;
+import java.util.Collections;
 import android.content.Context;
 import android.util.LruCache;
 
@@ -103,6 +105,16 @@ public interface DictionaryFacilitator {
             final boolean forceReloadMainDictionary,
             final String dictNamePrefix,
             @Nullable final DictionaryInitializationListener listener);
+
+    /** false if the user removed the word from suggestions */
+    default boolean isAllowedWord(@NonNull final String word) {
+        return true;
+    }
+
+    /** all words in the sub-dictionaries of the given type, e.g. learned words */
+    @NonNull default List<WordProperty> getAllWords(@NonNull final String dictType) {
+        return Collections.emptyList();
+    }
 
     /** removes the word from all editable dictionaries, and adds it to a blacklist in case it's in a read-only dictionary */
     void removeWord(String word);

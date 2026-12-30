@@ -6,6 +6,9 @@
 
 package helium314.keyboard.latin.dictionary;
 
+import androidx.annotation.NonNull;
+import androidx.core.util.Consumer;
+import helium314.keyboard.latin.makedict.WordProperty;
 import helium314.keyboard.latin.NgramContext;
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo;
 import helium314.keyboard.latin.common.ComposedData;
@@ -87,6 +90,12 @@ public final class DictionaryCollection extends Dictionary {
             maxFreq = Math.max(tempFreq, maxFreq);
         }
         return maxFreq;
+    }
+
+    @Override
+    public void forEachWord(@NonNull final Consumer<WordProperty> consumer) {
+        for (final Dictionary dict : mDictionaries)
+            dict.forEachWord(consumer);
     }
 
     @Override

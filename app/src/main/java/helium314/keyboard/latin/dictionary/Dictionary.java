@@ -6,6 +6,8 @@
 
 package helium314.keyboard.latin.dictionary;
 
+import androidx.core.util.Consumer;
+import androidx.annotation.NonNull;
 import java.util.ArrayList;
 import java.util.Locale;
 
@@ -180,6 +182,9 @@ public abstract class Dictionary {
         };
     }
 
+    /** calls the consumer for all words, this can take several seconds for a main dictionary */
+    public void forEachWord(@NonNull final Consumer<WordProperty> consumer) { }
+
     public WordProperty getWordProperty(final String word, final boolean isBeginningOfSentence) {
         return null;
     }
@@ -191,6 +196,10 @@ public abstract class Dictionary {
     public static class PhonyDictionary extends Dictionary {
         public PhonyDictionary(final String type) {
             super(type, null);
+        }
+
+        public PhonyDictionary(final String type, final Locale locale) {
+            super(type, locale);
         }
 
         @Override

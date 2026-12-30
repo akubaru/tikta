@@ -5,6 +5,7 @@
  */
 package helium314.keyboard.latin
 
+import helium314.keyboard.latin.makedict.WordProperty
 import android.Manifest
 import android.content.Context
 import android.provider.UserDictionary
@@ -581,6 +582,12 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
     }
 
     private fun isBlacklisted(word: String): Boolean = dictionaryGroups.any { it.isBlacklisted(word) }
+
+    override fun isAllowedWord(word: String) = !isBlacklisted(word)
+
+    override fun getAllWords(dictType: String): List<WordProperty> = dictionaryGroups.flatMap { group ->
+        group.getSubDict(dictType)?.wordPropertiesForSyncing.orEmpty().filterNot { isBlacklisted(it.mWord) }
+    }
 
     override fun removeWord(word: String) {
         for (dictionaryGroup in dictionaryGroups) {

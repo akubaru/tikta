@@ -6,6 +6,8 @@
 
 package helium314.keyboard.latin.dictionary;
 
+import androidx.annotation.NonNull;
+import androidx.core.util.Consumer;
 import com.android.inputmethod.latin.BinaryDictionary;
 
 import helium314.keyboard.latin.NgramContext;
@@ -119,6 +121,24 @@ public final class ReadOnlyBinaryDictionary extends Dictionary {
             }
         }
         return null;
+    }
+
+    @Override
+    public void forEachWord(@NonNull final Consumer<WordProperty> consumer) {
+        int token = 0;
+        do {
+            final BinaryDictionary.GetNextWordPropertyResult result;
+            mLock.readLock().lock();
+            try {
+                if (!mBinaryDictionary.isValidDictionary()) return;
+                result = mBinaryDictionary.getNextWordProperty(token);
+            } finally {
+                mLock.readLock().unlock();
+            }
+            if (result.mWordProperty == null) return;
+            consumer.accept(result.mWordProperty);
+            token = result.mNextToken;
+        } while (token != 0);
     }
 
     @Override

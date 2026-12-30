@@ -19,6 +19,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
+import helium314.keyboard.latin.gesture.GlideTyping
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.utils.JniUtils
 import helium314.keyboard.latin.utils.SubtypeLocaleUtils.displayName
@@ -75,7 +76,7 @@ fun MainSettingsScreen(
                     { Screen(R.string.language_and_layouts_title, R.drawable.ic_settings_languages,
                         enabledSubtypes.joinToString(", ") { it.displayName() }, onClickLanguage) },
                     { Screen(R.string.settings_screen_preferences, R.drawable.ic_settings_preferences, onClick = onClickPreferences) },
-                    if (!JniUtils.sHaveGestureLib) null else {
+                    if (!GlideTyping.isPossible) null else {
                         { Screen(R.string.settings_screen_gesture, R.drawable.ic_settings_gesture, onClick = onClickGestureTyping) }
                     },
                     // we don't even show the menu if data gathering phase ended more than 2 weeks ago
