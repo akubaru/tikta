@@ -534,4 +534,7 @@
     <string name="dictionary_installed">Terpasang</string>
     <string name="dictionary_built_in">Bawaan aplikasi</string>
     <string name="dictionary_download_again">Unduh ulang atau ganti</string>
+    <string name="dictionary_details">Detail</string>
+    <string name="remove_dictionary_title">Hapus kamus?</string>
+    <string name="remove_dictionary_explanation">\"%s\" akan dihapus dari perangkat ini. Kata yang dipelajari dari ketikanmu tetap tersimpan. Untuk memakainya lagi, filenya harus ditambahkan ulang.</string>
 </resources>

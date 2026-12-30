@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.LocalTextStyle
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -46,6 +47,7 @@ fun ThreeButtonAlertDialog(
     cancelButtonText: String = stringResource(android.R.string.cancel),
     neutralButtonText: String? = null,
     reducePadding: Boolean = false,
+    isDestructive: Boolean = false, // highlights the confirm button
     properties: DialogProperties = DialogProperties()
 ) {
     Dialog(
@@ -103,6 +105,8 @@ fun ThreeButtonAlertDialog(
                             TextButton(
                                 enabled = checkOk(),
                                 onClick = { onConfirmed(); onDismissRequest() },
+                                colors = if (isDestructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
+                                    else ButtonDefaults.textButtonColors(),
                             ) { Text(confirmButtonText) }
                     }
                 }

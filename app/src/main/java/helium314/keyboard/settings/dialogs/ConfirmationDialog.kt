@@ -24,6 +24,7 @@ fun ConfirmationDialog(
     cancelButtonText: String = stringResource(android.R.string.cancel),
     neutralButtonText: String? = null,
     onNeutral: () -> Unit = { },
+    isDestructive: Boolean = false,
 ) {
     ThreeButtonAlertDialog(
         onDismissRequest = onDismissRequest,
@@ -35,6 +36,7 @@ fun ConfirmationDialog(
         modifier = modifier,
         title = title,
         content = content,
+        isDestructive = isDestructive,
     )
 }
 

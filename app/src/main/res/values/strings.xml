@@ -1380,4 +1380,7 @@ New dictionary:
     <string name="dictionary_installed">Installed</string>
     <string name="dictionary_built_in">Built-in</string>
     <string name="dictionary_download_again">Download again or replace</string>
+    <string name="dictionary_details">Details</string>
+    <string name="remove_dictionary_title">Remove dictionary?</string>
+    <string name="remove_dictionary_explanation">\"%s\" will be removed from this device. Words learned from your typing are kept. To use the dictionary again, you need to add its file again.</string>
 </resources>

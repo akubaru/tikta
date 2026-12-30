@@ -6,12 +6,14 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -22,6 +24,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalResources
@@ -35,10 +38,8 @@ import helium314.keyboard.dictionarypack.DictionaryPackConstants
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.LocaleUtils.localizedDisplayName
 import helium314.keyboard.latin.dictionary.Dictionary
-import helium314.keyboard.latin.utils.DeleteButton
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.DownloadableDictionary
-import helium314.keyboard.latin.utils.ExpandButton
 import helium314.keyboard.latin.utils.IntentUtils
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.dictionaryChanges
@@ -148,21 +149,37 @@ private fun DictionaryDetails(dict: File) {
     var showDeleteDialog by remember { mutableStateOf(false) }
     var showDetails by remember { mutableStateOf(false) }
     val title = dictionaryTypeName(type)
+    val description = header.mDictionaryOptions.mAttributes["description"]
     Row(
-        horizontalArrangement = Arrangement.SpaceBetween,
         verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.fillMaxWidth()
+        modifier = Modifier.fillMaxWidth().clickable { showDetails = !showDetails }
     ) {
-        DictionaryTitle(title, header.mDictionaryOptions.mAttributes["description"], Modifier.weight(1f))
-        DeleteButton { showDeleteDialog = true }
-        ExpandButton { showDetails = !showDetails }
+        Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+            DictionaryTitle(title, description, Modifier.weight(1f, false))
+            Icon(
+                painterResource(R.drawable.ic_arrow_left),
+                stringResource(R.string.dictionary_details),
+                Modifier.padding(start = 8.dp).size(18.dp).rotate(if (showDetails) 90f else -90f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+        // the offset aligns the icon with the download icons, which don't have the padding of a button
+        IconButton({ showDeleteDialog = true }, Modifier.offset(x = 12.dp)) {
+            Icon(
+                painterResource(R.drawable.ic_bin_rounded),
+                stringResource(R.string.remove_dictionary_title),
+                Modifier.size(24.dp),
+                tint = MaterialTheme.colorScheme.error
+            )
+        }
     }
     // default animations look better but make the dialog flash, see also MultiSliderPreference
     AnimatedVisibility(showDetails, enter = fadeIn(), exit = fadeOut()) {
         Text(
             header.info(LocalConfiguration.current.locale()),
-            style = MaterialTheme.typography.bodyMedium,
-            modifier = Modifier.padding(start = 10.dp, top = 0.dp, end = 10.dp, bottom = 12.dp)
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(bottom = 12.dp)
         )
     }
     if (showDeleteDialog) {
@@ -170,12 +187,17 @@ private fun DictionaryDetails(dict: File) {
         ConfirmationDialog(
             onDismissRequest = { showDeleteDialog = false },
             confirmButtonText = stringResource(R.string.remove),
+            isDestructive = true,
             onConfirmed = {
                 dict.delete()
                 context.sendBroadcast(Intent(DictionaryPackConstants.NEW_DICTIONARY_INTENT_ACTION))
                 dictionaryChanges++
             },
-            content = { Text(stringResource(R.string.remove_dictionary_message, title)) }
+            title = { Text(stringResource(R.string.remove_dictionary_title)) },
+            content = {
+                val name = if (description.isNullOrBlank()) title else "$title: $description"
+                Text(stringResource(R.string.remove_dictionary_explanation, name))
+            }
         )
     }
 }
