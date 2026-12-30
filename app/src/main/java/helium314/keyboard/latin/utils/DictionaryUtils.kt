@@ -20,6 +20,16 @@ import helium314.keyboard.settings.dialogs.ConfirmationDialog
 import java.io.File
 import java.util.Locale
 
+private val INDONESIAN = "id".constructLocale()
+
+/** locales without dictionary that should be shown anyway, so the user can find and download a dictionary */
+fun getMissingDictionaryLocales(context: Context, available: Collection<Locale>): List<Locale> {
+    val languages = available.mapTo(HashSet()) { it.language }
+    return (SubtypeSettings.getEnabledSubtypes(true).map { it.locale() } + INDONESIAN)
+        .filter { it.language !in languages && getKnownDictionariesForLocale(it, context).isNotEmpty() }
+        .distinctBy { it.language }
+}
+
 fun getDictionaryLocales(context: Context): MutableSet<Locale> {
     val locales = HashSet<Locale>()
 
@@ -48,7 +58,8 @@ fun MissingDictionaryDialog(onDismissRequest: () -> Unit, locale: Locale) {
     }
     val availableDicts = createDictionaryTextAnnotated(locale)
     val repositoryLink = stringResource(R.string.dictionary_link_text).withHtmlLink(Links.DICTIONARY_URL)
-    val dictUrl = "${Links.DICTIONARY_URL}${Links.DICTIONARY_DOWNLOAD_SUFFIX}dictionaries/main_$locale.dict"
+    val dictUrl = if (locale.language == INDONESIAN.language) Links.INDONESIAN_DICTIONARY
+        else "${Links.DICTIONARY_URL}${Links.DICTIONARY_DOWNLOAD_SUFFIX}dictionaries/main_$locale.dict"
     val dictionaryLink = stringResource(R.string.dictionary_link_text).withHtmlLink(dictUrl)
     val message = stringResource(R.string.no_dictionary_message, repositoryLink, locale.toString(), dictionaryLink)
     var annotatedString = message.htmlToAnnotated()
@@ -79,6 +90,8 @@ fun createDictionaryTextAnnotated(locale: Locale): AnnotatedString {
 /** returns a pair of dictionary description and link for each dictionary  */
 fun getKnownDictionariesForLocale(locale: Locale, context: Context): List<Pair<String, String>> {
     val knownDicts = mutableListOf<Pair<String, String>>()
+    if (locale.language == INDONESIAN.language) // not in the dictionaries repository
+        knownDicts.add("main: ${INDONESIAN.getDisplayName(context.resources.configuration.locale())} (Tikta)" to Links.INDONESIAN_DICTIONARY)
     context.assets.open("dictionaries_in_dict_repo.txt").reader().forEachLine {
         if (it.isBlank()) return@forEachLine
         if (it.startsWith("cldr,")) {

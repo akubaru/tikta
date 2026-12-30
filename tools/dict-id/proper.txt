@@ -1,0 +1,12 @@
+# Names that are always written with a capital letter: months, days, places, languages and religions
+Januari Februari Maret April Mei Juni Juli Agustus September Oktober November Desember
+Senin Selasa Rabu Kamis Jumat Sabtu
+Indonesia Jakarta Surabaya Bandung Medan Semarang Yogyakarta Jogja Solo Surakarta Malang Bogor Depok Tangerang Bekasi Palembang Makassar Batam Pekanbaru Padang Denpasar Balikpapan Samarinda Banjarmasin Pontianak Manado Ambon Jayapura Kupang Mataram Lombok Bali Jawa Sumatera Sumatra Kalimantan Sulawesi Papua Maluku Aceh Riau Jambi Bengkulu Lampung Banten Cirebon Tasikmalaya Garut Sukabumi Cianjur Karawang Purwakarta Purwokerto Tegal Pekalongan Kudus Jepara Magelang Klaten Sleman Bantul Kediri Madiun Jember Banyuwangi Sidoarjo Gresik Mojokerto Probolinggo Pasuruan Blitar Madura Serang Cilegon Cimahi Bukittinggi Palu Kendari Gorontalo Ternate Sorong Merauke Tarakan Singkawang Nusantara
+Malaysia Singapura Brunei Thailand Filipina Vietnam Kamboja Laos Myanmar Jepang Korea Tiongkok Taiwan India Pakistan Bangladesh Australia Amerika Inggris Belanda Jerman Prancis Italia Spanyol Portugal Rusia Turki Arab Mesir Irak Iran Israel Palestina Suriah Yaman Qatar Dubai Afrika Asia Eropa Kanada Meksiko Brasil Argentina Swiss Swedia Norwegia Denmark Finlandia Belgia Polandia Ukraina Yunani Austria Hongkong Tokyo Seoul London Paris
+Sunda Betawi Batak Minang Bugis Melayu Madinah Mekah Mekkah Yerusalem
+Islam Kristen Katolik Hindu Buddha Konghucu Allah Muhammad Yesus Kristus Nabi Quran Alquran Alkitab Ramadhan Ramadan Lebaran Natal Idulfitri Iduladha Nyepi Waisak Imlek
+Google Facebook Instagram Twitter WhatsApp YouTube Telegram TikTok Android iPhone Samsung Gojek Grab Tokopedia Shopee Windows
+# frequent Indonesian given names
+Ahmad Agus Andi Budi Dewi Sri Siti Putri Rizky Joko Bambang Eko Dwi Tri Indra Hendra Yusuf Ibrahim Fajar Dimas Bayu Arif Rina Rini Wati Yanti Nurul Fitri Ayu Wahyu Adi Dian Ratna Lestari Maya Nina Yudi Rudi Doni Deni Iwan Hadi Aisyah Fatimah Ilham Reza Galih Gilang
+Pancasila Jokowi Prabowo Honda Yamaha Toyota Suzuki Borobudur Bromo Toraja Prambanan Jatim Jateng Jabar Jabodetabek Sumbar Sumut Sumsel Kaltim Kalsel Kalbar NTT NTB
+Nissan Xiaomi Traveloka Indofood Perancis Lenovo Apple Avanza Xpander Pajero Fortuner Vario Scoopy Regina Banyuputih Kotabumi Kalingga

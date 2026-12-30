@@ -8,6 +8,7 @@ object Links {
     const val DICTIONARY_EMOJI_CLDR_SUFFIX = "emoji_cldr_signal_dictionaries/"
     const val GITHUB = "https://github.com/HeliBorg/HeliBoard"
     const val TIKTA_GITHUB = "https://github.com/akubaru/tikta"
+    const val INDONESIAN_DICTIONARY = "$TIKTA_GITHUB/raw/tikta/dictionaries/main_id.dict"
     const val TIKTA_ISSUES = "$TIKTA_GITHUB/issues"
     const val LICENSE = "$TIKTA_GITHUB/blob/tikta/LICENSE"
     const val WIKI_URL = "$GITHUB/wiki"

@@ -522,4 +522,6 @@
     <string name="touchpad_edge_scroll_description">Gulir otomatis saat jari digeser sampai tepi keyboard</string>
     <string name="folded">Terlipat</string>
     <string name="spell_check_suggestions_summary">Tampilkan saran saat memilih kata bergaris bawah merah. Aplikasi ini harus menjadi pemeriksa ejaan bawaan.</string>
+    <string name="dictionary_not_installed">Belum dipasang, ketuk untuk mengunduh</string>
+    <string name="dictionary_download_hint">Ketuk kamus untuk mengunduhnya lewat browser. Setelah itu kembali ke sini dan pilih filenya lewat \"%s\".</string>
 </resources>

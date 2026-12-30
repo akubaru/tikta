@@ -36,6 +36,7 @@ import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.IntentUtils
 import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.getDictionaryLocales
+import helium314.keyboard.latin.utils.getMissingDictionaryLocales
 import helium314.keyboard.latin.utils.htmlToAnnotated
 import helium314.keyboard.latin.utils.locale
 import helium314.keyboard.latin.utils.withHtmlLink
@@ -57,7 +58,9 @@ fun DictionaryScreen(
     val enabledLanguages = SubtypeSettings.getEnabledSubtypes(true).map { it.locale().language }
     val cachedDictFolders = DictionaryInfoUtils.getCacheDirectories(ctx).map { it.name }
     val comparer = compareBy<Locale>({ it.language !in enabledLanguages }, { it.toLanguageTag() !in cachedDictFolders }, { it.displayName })
-    val dictionaryLocales = listOf<Locale?>(null) + getDictionaryLocales(ctx).sortedWith(comparer)
+    val installedLocales = getDictionaryLocales(ctx)
+    val missingLocales = getMissingDictionaryLocales(ctx, installedLocales)
+    val dictionaryLocales = listOf<Locale?>(null) + missingLocales + installedLocales.sortedWith(comparer)
     var selectedLocale: Locale? by remember { mutableStateOf(null) }
     var showAddDictDialog by remember { mutableStateOf(false) }
     val dictPicker = dictionaryFilePicker(selectedLocale)
@@ -100,7 +103,7 @@ fun DictionaryScreen(
                         types.add(0, stringResource(R.string.internal_dictionary_summary))
                     Text(locale.localizedDisplayName(LocalResources.current))
                     Text(
-                        types.joinToString(", "),
+                        if (locale in missingLocales) stringResource(R.string.dictionary_not_installed) else types.joinToString(", "),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )

@@ -31,7 +31,6 @@ See the [HeliBoard README](README-HeliBoard.md) for the full list.
 
 These features are planned and not available yet:
 
-- Built-in Indonesian dictionary, including informal words and abbreviations
 - Built-in glide typing using an open-source engine
 - Text templates, clipboard search and a calculator
 
@@ -42,6 +41,15 @@ These features are planned and not available yet:
 3. Install the APK on your device, then open Tikta and follow the setup steps.
 
 Tikta uses its own application ID, so it can be installed alongside HeliBoard.
+
+## Indonesian dictionary
+
+Tikta provides an Indonesian dictionary that also knows informal words and common abbreviations. It is not part of the APK:
+
+1. Download [main_id.dict](https://github.com/akubaru/tikta/raw/tikta/dictionaries/main_id.dict), or tap *Indonesian* in *Settings > Dictionaries*.
+2. Select the file using *Add dictionary from file*.
+
+See [tools/dict-id](tools/dict-id/README.md) for how it is made, its sources and its license.
 
 ## Building
 
@@ -69,3 +77,5 @@ The Tikta icon is licensed under GPL-3.0. The HeliBoard icon, which is still par
 ## Credits
 
 Tikta is built on the work of [HeliBoard](https://github.com/HeliBorg/HeliBoard), [OpenBoard](https://github.com/openboard-team/openboard), the [AOSP keyboard](https://android.googlesource.com/platform/packages/inputmethods/LatinIME/) and all of their contributors.
+
+The Indonesian dictionary is based on [several open data sources](tools/dict-id/README.md#sources-and-license).

@@ -1368,4 +1368,6 @@ New dictionary:
     <string name="contrast_functional_keys_summary">Only with key borders and dynamic colors</string>
     <string name="app_language">App language</string>
     <string name="app_language_system">Same as device</string>
+    <string name="dictionary_not_installed">Not installed, tap to download</string>
+    <string name="dictionary_download_hint">Tap a dictionary to download it in your browser. Then come back here and select the file using \"%s\".</string>
 </resources>

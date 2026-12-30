@@ -93,6 +93,10 @@ fun DictionaryDialog(
                         style = MaterialTheme.typography.titleSmall
                     )
                     Text(dictString, style = LocalTextStyle.current.merge(lineHeight = 1.8.em))
+                    Text(stringResource(R.string.dictionary_download_hint, stringResource(R.string.add_new_dictionary_title)),
+                        modifier = Modifier.padding(top = 8.dp),
+                        style = MaterialTheme.typography.bodySmall
+                    )
                 }
             }
         },
