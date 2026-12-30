@@ -10,7 +10,10 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.DeviceProtectedUtils
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.protectedPrefs
+import helium314.keyboard.settings.preferences.BackupEncryption
+import helium314.keyboard.settings.preferences.createEncryptedBackup
 import helium314.keyboard.settings.preferences.restoreBackup
+import helium314.keyboard.settings.preferences.restoreMaybeEncryptedBackup
 import helium314.keyboard.settings.preferences.saveBackupToDownloads
 import helium314.keyboard.settings.preferences.writeBackup
 import org.junit.runner.RunWith
@@ -20,15 +23,18 @@ import org.robolectric.annotation.Config
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.util.zip.ZipEntry
 import java.util.zip.ZipInputStream
 import java.util.zip.ZipOutputStream
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
+import kotlin.test.assertContentEquals
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -43,7 +49,10 @@ class BackupRestoreTest {
     @BeforeTest @AfterTest fun clear() {
         context.prefs().edit { clear() }
         context.protectedPrefs().edit { clear() }
+        removeKey()
     }
+
+    private fun removeKey() { context.noBackupFilesDir.listFiles()?.forEach { it.delete() } }
 
     private fun setData(value: String) {
         context.prefs().edit(true) {
@@ -109,15 +118,95 @@ class BackupRestoreTest {
 
     @Test fun savesToDownloads() {
         setData(KeyboardTheme.STYLE_HOLO)
+        val key = BackupEncryption.createKey()
+        assertFailsWith<IOException>("must not create a backup without key") { saveBackupToDownloads(context) }
+        BackupEncryption.storeKey(context, key)
         val file = ByteArrayOutputStream()
         val resolver = shadowOf(context.contentResolver)
         resolver.registerOutputStream(android.net.Uri.withAppendedPath(MediaStore.Downloads.EXTERNAL_CONTENT_URI, "1"), file)
         val path = saveBackupToDownloads(context)
-        assertTrue(path.matches("Download/Tikta/Tikta_backup_[0-9_-]+\\.zip".toRegex()), path)
-        val names = ZipInputStream(ByteArrayInputStream(file.toByteArray())).use { zip ->
-            generateSequence { zip.nextEntry }.map { it.name }.toList()
-        }
-        assertTrue("preferences.json" in names, names.toString())
+        assertTrue(path.matches("Download/Tikta/Tikta_backup_[0-9_-]+\\.bin".toRegex()), path)
         assertEquals(0, resolver.updateStatements.single().contentValues.getAsInteger(MediaStore.MediaColumns.IS_PENDING))
+
+        setData(KeyboardTheme.STYLE_MATERIAL)
+        assertTrue(restoreMaybeEncryptedBackup(context, file.toByteArray(), null))
+        checkData(KeyboardTheme.STYLE_HOLO)
+        assertContentEquals(key, BackupEncryption.getStoredKey(context), "restoring must not remove the key")
+    }
+
+    @Test fun keyIsNotInBackup() {
+        val key = BackupEncryption.createKey()
+        BackupEncryption.storeKey(context, key)
+        setData(KeyboardTheme.STYLE_HOLO)
+        val encodedKey = BackupEncryption.toKeyFile(key).trim().substringAfterLast(":")
+        ZipInputStream(ByteArrayInputStream(backup())).use { zip ->
+            generateSequence { zip.nextEntry }.forEach { _ ->
+                assertFalse(encodedKey in String(zip.readBytes()))
+            }
+        }
+        val encrypted = createEncryptedBackup(context)
+        assertTrue(BackupEncryption.isEncrypted(encrypted))
+        assertFalse("preferences.json" in String(encrypted, Charsets.ISO_8859_1))
+        assertFalse(encrypted.contentEquals(createEncryptedBackup(context)), "iv must be random")
+    }
+
+    @Test fun restoreAfterReinstallNeedsKeyFile() {
+        val key = BackupEncryption.createKey()
+        BackupEncryption.storeKey(context, key)
+        setData(KeyboardTheme.STYLE_HOLO)
+        val backup = createEncryptedBackup(context)
+        val keyFile = BackupEncryption.toKeyFile(key)
+
+        removeKey()
+        setData(KeyboardTheme.STYLE_MATERIAL)
+        assertFalse(restoreMaybeEncryptedBackup(context, backup, null))
+        assertFailsWith<BackupEncryption.WrongKeyException> {
+            restoreMaybeEncryptedBackup(context, backup, BackupEncryption.createKey())
+        }
+        checkData(KeyboardTheme.STYLE_MATERIAL)
+        assertNull(BackupEncryption.getStoredKey(context))
+
+        // line breaks may change when transferring the file
+        val readKey = BackupEncryption.fromKeyFile(keyFile.replace("\n", "\r\n"))
+        assertTrue(restoreMaybeEncryptedBackup(context, backup, readKey))
+        checkData(KeyboardTheme.STYLE_HOLO)
+        assertContentEquals(key, BackupEncryption.getStoredKey(context))
+    }
+
+    @Test fun differentStoredKeyIsKept() {
+        setData(KeyboardTheme.STYLE_HOLO)
+        val otherKey = BackupEncryption.createKey()
+        BackupEncryption.storeKey(context, otherKey)
+        val backup = createEncryptedBackup(context)
+        val key = BackupEncryption.createKey()
+        BackupEncryption.storeKey(context, key)
+        assertFalse(restoreMaybeEncryptedBackup(context, backup, null))
+        assertTrue(restoreMaybeEncryptedBackup(context, backup, otherKey))
+        assertContentEquals(key, BackupEncryption.getStoredKey(context))
+    }
+
+    @Test fun noticesModifiedBackup() {
+        val key = BackupEncryption.createKey()
+        val backup = BackupEncryption.encrypt(ByteArray(100), key)
+        assertContentEquals(ByteArray(100), BackupEncryption.decrypt(backup, key))
+        listOf(10, 30, 100, backup.lastIndex).forEach { i ->
+            val modified = backup.copyOf().also { it[i] = (it[i] + 1).toByte() }
+            assertFailsWith<BackupEncryption.WrongKeyException> { BackupEncryption.decrypt(modified, key) }
+        }
+        assertFailsWith<BackupEncryption.WrongKeyException> { BackupEncryption.decrypt(backup.copyOf(20), key) }
+    }
+
+    @Test fun rejectsInvalidKeyFiles() {
+        listOf("", "something", "TIKTA-BACKUP-KEY-1:", "TIKTA-BACKUP-KEY-1:abcd", "TIKTA-BACKUP-KEY-1:%%%").forEach {
+            assertFailsWith<BackupEncryption.InvalidKeyFileException>(it) { BackupEncryption.fromKeyFile(it) }
+        }
+    }
+
+    @Test fun restoresUnencryptedBackup() {
+        setData(KeyboardTheme.STYLE_HOLO)
+        val backup = backup()
+        setData(KeyboardTheme.STYLE_MATERIAL)
+        assertTrue(restoreMaybeEncryptedBackup(context, backup, null))
+        checkData(KeyboardTheme.STYLE_HOLO)
     }
 }

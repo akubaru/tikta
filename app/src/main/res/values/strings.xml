@@ -250,6 +250,17 @@
     <!-- Messages when a backup is saved successfully, %s is replaced by the file path -->
     <string name="backup_saved">Backup saved</string>
     <string name="backup_saved_to">Backup saved: %s</string>
+    <!-- Encryption of backups -->
+    <string name="backup_save_key">Save key file</string>
+    <string name="backup_save_key_summary">Needed to open your backups. Never share it with anyone!</string>
+    <string name="backup_key_saved">Key file saved. Keep it safe, and don\'t share it!</string>
+    <string name="backup_new_key_title">Save your key file first</string>
+    <string name="backup_new_key_message">Backups are encrypted and can only be opened with your key file. You need to save it once, and it\'s used for all your backups.\n\n• Don\'t share it: anyone who has the key file and a backup can read your data.\n• Don\'t lose it: after reinstalling the app or on a new phone, backups can\'t be restored without it.\n• Keep a copy somewhere else than your backups.</string>
+    <string name="backup_select_key_title">Key file needed</string>
+    <string name="backup_select_key_message">This backup can\'t be opened with a key on this device. Select the key file that belongs to it.</string>
+    <string name="backup_select_key">Select key file</string>
+    <string name="backup_wrong_key">This key file doesn\'t belong to the backup, or the backup is damaged. Nothing was changed.</string>
+    <string name="backup_invalid_key">This is not a Tikta key file. Nothing was changed.</string>
     <!-- Preferences item for format for timestamp keycode -->
     <string name="timestamp_format_title">Format for timestamp key</string>
     <!-- Message in preferences how to get timestamp key -->

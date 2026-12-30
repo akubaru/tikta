@@ -422,6 +422,16 @@
     <string name="restore_summary">Menimpa pengaturan dan data saat ini</string>
     <string name="backup_saved">Cadangan disimpan</string>
     <string name="backup_saved_to">Cadangan disimpan: %s</string>
+    <string name="backup_save_key">Simpan file kunci</string>
+    <string name="backup_save_key_summary">Diperlukan untuk membuka cadangan. Jangan pernah dibagikan ke siapa pun!</string>
+    <string name="backup_key_saved">File kunci disimpan. Jaga baik-baik dan jangan dibagikan!</string>
+    <string name="backup_new_key_title">Simpan file kunci dulu</string>
+    <string name="backup_new_key_message">Cadangan dienkripsi dan hanya bisa dibuka dengan file kunci milikmu. Cukup disimpan sekali, dan dipakai untuk semua cadangan.\n\n• Jangan dibagikan: siapa pun yang punya file kunci dan cadangannya bisa membaca datamu.\n• Jangan sampai hilang: setelah pasang ulang aplikasi atau ganti HP, cadangan tidak bisa dipulihkan tanpanya.\n• Simpan salinannya di tempat yang berbeda dari cadangan.</string>
+    <string name="backup_select_key_title">Perlu file kunci</string>
+    <string name="backup_select_key_message">Cadangan ini tidak bisa dibuka dengan kunci di perangkat ini. Pilih file kunci yang sesuai.</string>
+    <string name="backup_select_key">Pilih file kunci</string>
+    <string name="backup_wrong_key">File kunci tidak cocok dengan cadangan ini, atau cadangannya rusak. Tidak ada yang diubah.</string>
+    <string name="backup_invalid_key">Ini bukan file kunci Tikta. Tidak ada yang diubah.</string>
     <string name="use_apps_dict">Cari nama aplikasi</string>
     <string name="use_apps_dict_summary">Gunakan nama aplikasi yang terinstal untuk saran dan koreksi</string>
     <string name="backspace_reverts_autocorrect">Backspace mengembalikan koreksi otomatis</string>
