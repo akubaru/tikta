@@ -11,6 +11,7 @@ import androidx.core.content.edit
 import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardSize
 import helium314.keyboard.keyboard.KeyboardSwitcher
+import helium314.keyboard.keyboard.SplitGap
 import helium314.keyboard.keyboard.getToolsPanelKeys
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
@@ -146,6 +147,49 @@ class KeyboardResizeTest {
         assertEquals(Gravity.RIGHT, Settings.getValues().mOneHandedModeGravity)
         assertEquals(786 - switcher.mainKeyboardView.width, switcher.stripContainer.paddingLeft)
         assertEquals(786, switcher.mainKeyboardView.right)
+    }
+
+    @Test fun dragSplitGap() {
+        val gap = SplitGap(0.4f, 0.7f, 0.25f)
+        val new = gap.drag(true, 0.05f, 0.25f)
+        assertEquals(0.35f, new.left, 0.001f)
+        assertTrue(new.right > gap.right)
+        val back = new.drag(true, -0.05f, 0.25f)
+        assertEquals(gap.left, back.left, 0.001f)
+        assertEquals(gap.right, back.right, 0.001f)
+        assertEquals(0.75f, gap.drag(false, 0.05f, 0.25f).right, 0.001f)
+        assertEquals(0.5f, gap.drag(false, 5f, 0.25f).spacer, 0.001f)
+        assertEquals(0.125f, gap.drag(false, -5f, 0.25f).spacer, 0.001f)
+    }
+
+    @Test fun resizeSplitKeyboard() {
+        val switcher = KeyboardSwitcher.getInstance()
+        switcher.toggleSplitKeyboardMode()
+        layout()
+        fun gap() = assertNotNull(SplitGap.find(switcher.keyboard!!, Settings.getValues().mSplitKeyboardSpacerRelativeWidth))
+        val old = gap()
+        val oldHeight = switcher.mainKeyboardView.height
+        switcher.startResizing()
+        layout()
+        val frame = view.findViewById<View>(R.id.keyboard_resize_view) as ViewGroup
+        val y = view.height - switcher.mainKeyboardView.height / 2f
+        val x = old.left * 786 - 20
+        drag(frame, x to y, x - 10 to y, x - 25 to y)
+        layout()
+        assertEquals(old.left * 786 - 25, gap().left * 786, 4f)
+        assertTrue(gap().right > old.right)
+        assertEquals(oldHeight, switcher.mainKeyboardView.height)
+        // the setting is used, so it is part of the backup and can be changed in settings
+        assertTrue(ime.prefs().all.keys.any { it.startsWith(Settings.PREF_SPLIT_SPACER_SCALE_PREFIX) })
+
+        frame.getChildAt(0).performClick()
+        layout()
+        assertEquals(old.left, gap().left, 0.01f)
+        // no handles for the gap if there is none
+        switcher.closeOverlays()
+        switcher.toggleSplitKeyboardMode()
+        layout()
+        assertNull(SplitGap.find(switcher.keyboard!!, Settings.getValues().mSplitKeyboardSpacerRelativeWidth))
     }
 
     @Test fun toolsPanelContainsToolsMissingInToolbar() {

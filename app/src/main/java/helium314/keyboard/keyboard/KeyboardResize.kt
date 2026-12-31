@@ -89,7 +89,7 @@ data class KeyboardSize(val height: Float, val bottomPadding: Float, val width: 
 /** Covers the input view, and allows changing the keyboard size by dragging a frame. Changes are applied when releasing the frame. */
 @SuppressLint("ViewConstructor", "ClickableViewAccessibility")
 class KeyboardResizeView(context: Context, private val wrapper: View, private val strip: View) : FrameLayout(context) {
-    private enum class Drag { TOP, BOTTOM, LEFT, RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, MOVE }
+    private enum class Drag { TOP, BOTTOM, LEFT, RIGHT, TOP_LEFT, TOP_RIGHT, BOTTOM_LEFT, BOTTOM_RIGHT, MOVE, GAP_LEFT, GAP_RIGHT }
 
     private val colors = Settings.getValues().mColors
     private val accent = colors.get(ColorType.ACTION_KEY_BACKGROUND) or 0xFF000000.toInt()
@@ -118,6 +118,8 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
 
     private var size = KeyboardSize(1f, 0f, 1f)
     private var limits = KeyboardSize.Limits(1f, 0f, 1f, 1f)
+    private var gap: SplitGap? = null
+    private var spacerAt100 = 1f
     private var drag: Drag? = null
     private var lastX = 0f
     private var lastY = 0f
@@ -165,7 +167,15 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         val h = limits.defaultHeight * sv.mKeyboardHeightScale
         size = KeyboardSize(h, h * limits.paddingFraction * sv.mBottomPaddingScale,
             limits.fullWidth * sv.mOneHandedModeScale, sv.mOneHandedModeGravity == Gravity.LEFT)
+        val spacer = sv.mSplitKeyboardSpacerRelativeWidth
+        spacerAt100 = spacer / Settings.readSplitSpacerScale(context.prefs(), landscape, FoldableUtils.isFolded)
+        gap = KeyboardSwitcher.getInstance().keyboard?.let { SplitGap.find(it, spacer) }
     }
+
+    private val keyboardWidth get() = if (oneHanded) size.width else width.toFloat()
+    private val keyboardLeft get() = if (oneHanded && !size.onLeft) width - size.width else 0f
+    private fun gapLeft(gap: SplitGap) = keyboardLeft + gap.left * keyboardWidth
+    private fun gapRight(gap: SplitGap) = keyboardLeft + gap.right * keyboardWidth
 
     /** space for the navigation bar is part of the keyboard view, but not of the keyboard */
     private val navigationBarHeight get() = KeyboardSwitcher.getInstance().visibleKeyboardView.paddingBottom
@@ -199,8 +209,15 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
             val t = (y - measuredHeight / 2f).toInt()
             layout(l, t, l + measuredWidth, t + measuredHeight)
         }
-        val x = frame.centerX()
         val y = frame.centerY()
+        gap?.let {
+            // one button for each part of the keyboard
+            moveButton.center((gapLeft(it) + gapRight(it)) / 2, y)
+            reset.center((frame.left + gapLeft(it)) / 2, y)
+            done.center((gapRight(it) + frame.right) / 2, y)
+            return
+        }
+        val x = frame.centerX()
         moveButton.center(x, y)
         val gap = 12.dpToPx(resources)
         val row = moveButton.measuredWidth + 2 * maxOf(reset.measuredWidth, done.measuredWidth) + 4 * gap
@@ -227,8 +244,23 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         framePaint.strokeWidth = 4 * dp
         val m = 12 * dp
         val half = 16 * dp
-        canvas.drawLine(frame.centerX() - half, frame.top + m, frame.centerX() + half, frame.top + m, framePaint)
-        canvas.drawLine(frame.centerX() - half, frame.bottom - m, frame.centerX() + half, frame.bottom - m, framePaint)
+        val center = gap?.let { (gapLeft(it) + gapRight(it)) / 2 } ?: frame.centerX()
+        canvas.drawLine(center - half, frame.top + m, center + half, frame.top + m, framePaint)
+        canvas.drawLine(center - half, frame.bottom - m, center + half, frame.bottom - m, framePaint)
+        gap?.let {
+            // the handles are next to the gap, because the move button is inside
+            val l = gapLeft(it)
+            val r = gapRight(it)
+            framePaint.strokeWidth = 2 * dp
+            canvas.drawLine(l, frame.top, l, frame.bottom, framePaint)
+            canvas.drawLine(r, frame.top, r, frame.bottom, framePaint)
+            framePaint.strokeWidth = 4 * dp
+            val space = moveButton.width / 2 + 6 * dp
+            val handleLeft = minOf(l - m, center - space)
+            val handleRight = maxOf(r + m, center + space)
+            canvas.drawLine(handleLeft, frame.centerY() - half, handleLeft, frame.centerY() + half, framePaint)
+            canvas.drawLine(handleRight, frame.centerY() - half, handleRight, frame.centerY() + half, framePaint)
+        }
         if (!oneHanded) return
         canvas.drawLine(frame.left + m, frame.centerY() - half, frame.left + m, frame.centerY() + half, framePaint)
         canvas.drawLine(frame.right - m, frame.centerY() - half, frame.right - m, frame.centerY() + half, framePaint)
@@ -247,6 +279,16 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         val bottom = abs(y - frame.bottom) < reach && y >= frame.centerY()
         val left = oneHanded && abs(x - frame.left) < reach
         val right = oneHanded && abs(x - frame.right) < reach
+        val gapSide = gap?.let {
+            // no overlap, also if the gap is small
+            if (abs(x - gapLeft(it)) < reach && x < (gapLeft(it) + gapRight(it)) / 2) Drag.GAP_LEFT
+            else if (abs(x - gapRight(it)) < reach && x >= (gapLeft(it) + gapRight(it)) / 2) Drag.GAP_RIGHT
+            else null
+        }
+        // top and bottom handles are in the center too, so they need to win there
+        val verticalReach = 24.dpToPx(resources)
+        val nearEdge = abs(y - frame.top) < verticalReach || abs(y - frame.bottom) < verticalReach
+        if (gapSide != null && !nearEdge) return gapSide
         return when {
             top && left -> Drag.TOP_LEFT
             top && right -> Drag.TOP_RIGHT
@@ -310,6 +352,8 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         when (target) {
             Drag.LEFT, Drag.TOP_LEFT, Drag.BOTTOM_LEFT -> size = size.dragSide(-dx, limits)
             Drag.RIGHT, Drag.TOP_RIGHT, Drag.BOTTOM_RIGHT -> size = size.dragSide(dx, limits)
+            Drag.GAP_LEFT -> gap = gap?.drag(true, -dx / keyboardWidth, spacerAt100)
+            Drag.GAP_RIGHT -> gap = gap?.drag(false, dx / keyboardWidth, spacerAt100)
             else -> {}
         }
     }
@@ -324,6 +368,7 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         context.prefs().edit {
             putFloat(sizeKey(Settings.PREF_KEYBOARD_HEIGHT_SCALE_PREFIX), size.heightScale(limits))
             putFloat(sizeKey(Settings.PREF_BOTTOM_PADDING_SCALE_PREFIX), size.paddingScale(limits))
+            gap?.let { putFloat(sizeKey(Settings.PREF_SPLIT_SPACER_SCALE_PREFIX), it.spacer / spacerAt100) }
             if (oneHanded) {
                 val baseWidth = resources.getFraction(R.fraction.config_one_handed_mode_width, 1, 1)
                 putFloat(oneHandedKey(Settings.PREF_ONE_HANDED_SCALE_PREFIX), size.oneHandedScale(limits, baseWidth))
@@ -338,6 +383,8 @@ class KeyboardResizeView(context: Context, private val wrapper: View, private va
         context.prefs().edit {
             putFloat(sizeKey(Settings.PREF_KEYBOARD_HEIGHT_SCALE_PREFIX), Defaults.PREF_KEYBOARD_HEIGHT_SCALE[index])
             putFloat(sizeKey(Settings.PREF_BOTTOM_PADDING_SCALE_PREFIX), Defaults.PREF_BOTTOM_PADDING_SCALE[index])
+            if (gap != null)
+                putFloat(sizeKey(Settings.PREF_SPLIT_SPACER_SCALE_PREFIX), Defaults.PREF_SPLIT_SPACER_SCALE[index])
             if (oneHanded)
                 putFloat(oneHandedKey(Settings.PREF_ONE_HANDED_SCALE_PREFIX), Defaults.PREF_ONE_HANDED_SCALE)
         }
