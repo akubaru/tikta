@@ -179,8 +179,9 @@ class KeyboardResizeTest {
         strip.setToolbarVisibility(false)
         assertNull(view.findViewById(R.id.tools_panel))
         assertFalse(view.findViewById<View>(R.id.toolbar_container).isVisible)
+        // one tap is enough, even if the toolbar is not visible
         button.performClick()
         assertTrue(view.findViewById<View>(R.id.toolbar_container).isVisible)
-        assertNull(view.findViewById(R.id.tools_panel))
+        assertNotNull(view.findViewById(R.id.tools_panel))
     }
 }

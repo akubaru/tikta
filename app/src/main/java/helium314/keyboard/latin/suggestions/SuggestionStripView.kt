@@ -262,8 +262,10 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
 
     // The toolbar is hidden automatically when typing, so there is no need for a button that hides it.
     // Without auto-hide the button still switches between toolbar and suggestions.
-    private val expandKeyOpensTools get() = toolbarContainer.isVisible
-        && Settings.getValues().let { it.mAutoHideToolbar || !it.mSuggestionsEnabled }
+    private val expandKeyOpensTools get() = Settings.getValues().let { it.mAutoHideToolbar || !it.mSuggestionsEnabled }
+
+    // whether the tools panel was opened while suggestions were shown
+    private var showSuggestionsAfterTools = false
 
     private fun findInputView(): ViewGroup? {
         var view: View? = this
@@ -275,8 +277,12 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
         val inputView = findInputView() ?: return
         if (ToolsPanel.isShowing(inputView)) {
             closeToolsPanel()
+            if (showSuggestionsAfterTools && (!suggestedWords.isEmpty || isExternalSuggestionVisible))
+                setToolbarVisibility(false)
             return
         }
+        showSuggestionsAfterTools = !toolbarContainer.isVisible
+        if (showSuggestionsAfterTools) setToolbarVisibility(true)
         val keys = getToolsPanelKeys(context.prefs()).filter { it != ToolbarKey.VOICE || Settings.getValues().mShowsVoiceInputKey }
         ToolsPanel.show(inputView, KeyboardSwitcher.getInstance().wrapperView, keys,
             onClickTool = { button ->
@@ -284,9 +290,11 @@ class SuggestionStripView(context: Context, attrs: AttributeSet?, defStyle: Int)
                 onClick(button)
             },
             onClickEdit = {
+                val showSuggestions = showSuggestionsAfterTools
                 editToolbar {
                     closeToolbarEditor()
                     toggleToolsPanel()
+                    showSuggestionsAfterTools = showSuggestions
                 }
             }
         )

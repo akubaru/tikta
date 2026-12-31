@@ -23,6 +23,9 @@ import helium314.keyboard.keyboard.getToolsPanelKeys
 import helium314.keyboard.keyboard.toolbarPrefWithKeys
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.SuggestedWords
+import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo
+import helium314.keyboard.latin.dictionary.Dictionary
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.suggestions.SuggestionStripView
 import helium314.keyboard.latin.utils.ToolbarKey
@@ -225,6 +228,34 @@ class ToolbarEditorTest {
             if (v is ViewGroup) for (i in 0..<v.childCount) check(v.getChildAt(i))
         }
         check(editor)
+    }
+
+    @Test fun toolsWhileTyping() {
+        val button = view.findViewById<View>(R.id.suggestions_strip_toolbar_key)
+        val toolbar = view.findViewById<View>(R.id.toolbar_container)
+        val words = arrayListOf("satu", "dua").mapTo(ArrayList()) {
+            SuggestedWordInfo(it, "", 10, SuggestedWordInfo.KIND_CORRECTION, Dictionary.DICTIONARY_USER_TYPED, 0, 0)
+        }
+        strip.setSuggestions(SuggestedWords(words, null, words[0], true, false, false, SuggestedWords.INPUT_STYLE_TYPING, 0), false)
+        strip.setToolbarVisibility(false)
+        layout()
+
+        // one tap shows the tools, and closing them returns to the suggestions
+        openEditor()
+        view.findViewById<View>(R.id.toolbar_editor_done).performClick()
+        layout()
+        assertNotNull(view.findViewById<View>(R.id.tools_panel))
+        assertTrue(toolbar.isVisible)
+        button.performClick()
+        layout()
+        assertNull(view.findViewById(R.id.tools_panel))
+        assertFalse(toolbar.isVisible)
+        assertTrue(view.findViewById<View>(R.id.suggestions_strip).isVisible)
+
+        // when opened from the toolbar, closing returns to the toolbar
+        strip.setToolbarVisibility(true)
+        repeat(2) { button.performClick() }
+        assertTrue(toolbar.isVisible)
     }
 
     @Test fun clipboardIsNotCoveredByTools() {
