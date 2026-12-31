@@ -64,6 +64,8 @@ import helium314.keyboard.latin.utils.ScriptUtils;
 import helium314.keyboard.latin.utils.SubtypeUtilsAdditional;
 import helium314.keyboard.latin.utils.ToolbarMode;
 
+import java.util.ArrayList;
+
 public final class KeyboardSwitcher {
     private static final String TAG = KeyboardSwitcher.class.getSimpleName();
 
@@ -274,7 +276,8 @@ public final class KeyboardSwitcher {
     public void startResizing() {
         if (mCurrentInputView == null || !mKeyboardViewWrapper.isShown()) return;
         if (Settings.getValues().mIsFloatingKeyboard) {
-            showToast(mThemeContext.getString(R.string.resize_floating_hint), true);
+            mSuggestionStripView.closeToolsPanel();
+            FloatingHandleBar.startResizing(mCurrentInputView);
             return;
         }
         mSuggestionStripView.closeToolsPanel();
@@ -282,8 +285,30 @@ public final class KeyboardSwitcher {
     }
 
     public void stopResizing() {
-        if (mCurrentInputView != null)
-            KeyboardResizeView.Companion.hide(mCurrentInputView);
+        if (mCurrentInputView == null) return;
+        KeyboardResizeView.Companion.hide(mCurrentInputView);
+        FloatingHandleBar.stopResizing(mCurrentInputView);
+    }
+
+    public void hideKeyboard() {
+        mLatinIME.requestHideSelf(0);
+    }
+
+    /** animates changes of position and size, either for the entire keyboard including background or only for its content */
+    public void animateChange(final boolean entireKeyboard, final Runnable change) {
+        if (mCurrentInputView == null) {
+            change.run();
+            return;
+        }
+        final ArrayList<View> views = new ArrayList<>();
+        if (entireKeyboard) {
+            views.add(mMainKeyboardFrame);
+        } else {
+            views.add(getVisibleKeyboardView());
+            for (int i = 0; i < mStripContainer.getChildCount(); i++)
+                views.add(mStripContainer.getChildAt(i));
+        }
+        KeyboardTransition.run(views, change);
     }
 
     public void onKeyboardSizeChanged() {
@@ -625,6 +650,7 @@ public final class KeyboardSwitcher {
 
         mKeyboardViewWrapper = mCurrentInputView.findViewById(R.id.keyboard_view_wrapper);
         mKeyboardViewWrapper.setKeyboardActionListener(mLatinIME.mKeyboardActionListener);
+        ((FloatingHandleBar)mCurrentInputView.findViewById(R.id.float_handle_container)).setKeyboardActionListener(mLatinIME.mKeyboardActionListener);
         mKeyboardView = mCurrentInputView.findViewById(R.id.keyboard_view);
         mKeyboardView.setHardwareAcceleratedDrawingEnabled(isHardwareAcceleratedDrawingEnabled);
         mKeyboardView.setKeyboardActionListener(mLatinIME.mKeyboardActionListener);
@@ -637,6 +663,7 @@ public final class KeyboardSwitcher {
         mClipboardStripScrollView = mCurrentInputView.findViewById(R.id.clipboard_strip_scroll_view);
         mSuggestionStripView = mCurrentInputView.findViewById(R.id.suggestion_strip_view);
         mStripContainer = mCurrentInputView.findViewById(R.id.strip_container);
+        mStripContainer.setClipToPadding(false); // the strip is wider while switching to one-handed mode
         mBackgroundGatheringIndicator = mCurrentInputView.findViewById(R.id.backgroundGatheringIndicator);
 
         prefs.registerOnSharedPreferenceChangeListener(mSuggestionStripView);

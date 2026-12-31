@@ -55,6 +55,7 @@ import helium314.keyboard.event.InputTransaction;
 import helium314.keyboard.keyboard.Keyboard;
 import helium314.keyboard.keyboard.KeyboardId;
 import helium314.keyboard.keyboard.KeyboardLayoutSet;
+import helium314.keyboard.keyboard.FloatingHandleBar;
 import helium314.keyboard.keyboard.KeyboardSwitcher;
 import helium314.keyboard.keyboard.MainKeyboardView;
 import helium314.keyboard.latin.SuggestedWords.SuggestedWordInfo;
@@ -1245,6 +1246,13 @@ public class LatinIME extends InputMethodService implements
                 touchTop = xy.component2();
                 touchRight = touchLeft + mSettings.getCurrent().mFloatingWidth;
                 touchBottom = touchTop + inputHeight;
+                if (FloatingHandleBar.isResizing(mInputView)) {
+                    final int reach = KtxKt.dpToPx(FloatingKeyboardUtils.CORNER_REACH, getResources());
+                    touchLeft -= reach;
+                    touchTop -= reach;
+                    touchRight += reach;
+                    touchBottom += reach;
+                }
             }
             outInsets.touchableInsets = InputMethodService.Insets.TOUCHABLE_INSETS_REGION;
             outInsets.touchableRegion.set(touchLeft, touchTop, touchRight, touchBottom);

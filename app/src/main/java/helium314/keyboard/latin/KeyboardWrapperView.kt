@@ -29,6 +29,7 @@ class KeyboardWrapperView @JvmOverloads constructor(
     private lateinit var stopOneHandedModeBtn: ImageButton
     private lateinit var switchOneHandedModeBtn: ImageButton
     private lateinit var resizeOneHandedModeBtn: ImageButton
+    private val oneHandedButtons: List<View> get() = listOf(stopOneHandedModeBtn, switchOneHandedModeBtn, resizeOneHandedModeBtn)
 
     var oneHandedModeEnabled = false
         set(enabled) {
@@ -82,9 +83,25 @@ class KeyboardWrapperView @JvmOverloads constructor(
     @SuppressLint("RtlHardcoded")
     fun switchOneHandedModeSide() {
         oneHandedGravity = if (oneHandedGravity == Gravity.LEFT) Gravity.RIGHT else Gravity.LEFT
+        fadeInButtons()
+    }
+
+    /** the keyboard is moving at the same time, and should not be below the buttons */
+    private fun fadeInButtons() {
+        if (!isShown) return
+        oneHandedButtons.forEach {
+            it.alpha = 0f
+            it.animate().alpha(1f).setStartDelay(120).duration = 160
+        }
     }
 
     private fun updateViewsVisibility() {
+        oneHandedButtons.forEach {
+            it.animate().cancel()
+            it.alpha = 1f
+        }
+        if (oneHandedModeEnabled && stopOneHandedModeBtn.visibility != VISIBLE)
+            fadeInButtons()
         stopOneHandedModeBtn.visibility = if (oneHandedModeEnabled) VISIBLE else GONE
         switchOneHandedModeBtn.visibility = if (oneHandedModeEnabled) VISIBLE else GONE
         resizeOneHandedModeBtn.visibility = if (oneHandedModeEnabled) VISIBLE else GONE

@@ -1404,7 +1404,7 @@ New dictionary:
     <string name="resize_reset">Reset</string>
     <string name="resize_done">Done</string>
     <string name="resize_move">Move keyboard</string>
-    <string name="resize_floating_hint">Use the handle below the keyboard to resize it</string>
+    <string name="floating_handle">Drag to move, tap to resize</string>
     <string name="open_tools">More tools</string>
     <string name="close_tools">Close tools</string>
     <string name="edit_toolbar">Choose toolbar keys</string>

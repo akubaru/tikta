@@ -558,7 +558,7 @@
     <string name="resize_reset">Reset</string>
     <string name="resize_done">Selesai</string>
     <string name="resize_move">Pindahkan keyboard</string>
-    <string name="resize_floating_hint">Gunakan gagang di bawah keyboard untuk mengubah ukurannya</string>
+    <string name="floating_handle">Seret untuk memindahkan, ketuk untuk mengubah ukuran</string>
     <string name="open_tools">Alat lainnya</string>
     <string name="close_tools">Tutup alat</string>
     <string name="edit_toolbar">Pilih tombol bilah alat</string>

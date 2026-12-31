@@ -9,4 +9,7 @@
     <item name="toolbar_editor_done" type="id" />
     <item name="toolbar_editor_reset" type="id" />
     <item name="toolbar_editor_tools" type="id" />
+    <item name="floating_corner_view" type="id" />
+    <item name="floating_dock_view" type="id" />
+    <item name="floating_reset" type="id" />
 </resources>

@@ -6,6 +6,7 @@ import android.content.Context
 import android.content.SharedPreferences
 import android.provider.Settings.Global
 import androidx.core.content.edit
+import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.prefs
 import kotlinx.serialization.json.Json
 
@@ -42,14 +43,20 @@ fun setFloatingKeyboardEnabled(context: Context, enabled: Boolean) =
 fun readFloatingHeight(context: Context): Int {
     val screenWidth = context.resources.displayMetrics.widthPixels
     val key = Settings.PREF_FLOATING_HEIGHT_PREFIX + screenWidth
-    return context.prefs().getInt(key, context.resources.displayMetrics.heightPixels / 3)
+    return context.prefs().getInt(key, defaultFloatingHeight(context))
 }
 
 fun readFloatingWidth(context: Context): Int {
     val screenWidth = context.resources.displayMetrics.widthPixels
     val key = Settings.PREF_FLOATING_WIDTH_PREFIX + screenWidth
-    return context.prefs().getInt(key, screenWidth / 2)
+    return context.prefs().getInt(key, defaultFloatingWidth(context))
 }
+
+fun defaultFloatingWidth(context: Context) =
+    (context.resources.displayMetrics.let { minOf(it.widthPixels, it.heightPixels) } * 0.75f).toInt()
+
+fun defaultFloatingHeight(context: Context) = (ResourceUtils.getDefaultKeyboardHeight(context.resources,
+    context.prefs().getBoolean(Settings.PREF_SHOW_NUMBER_ROW, Defaults.PREF_SHOW_NUMBER_ROW)) * 0.75f).toInt()
 
 fun setFloatingSize(context: Context, width: Int, height: Int) {
     val screenWidth = context.resources.displayMetrics.widthPixels

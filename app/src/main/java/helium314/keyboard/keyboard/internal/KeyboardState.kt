@@ -477,10 +477,12 @@ class KeyboardState(private val switchActions: SwitchActions) {
             KeyCode.NUMPAD -> toggleLayout(Utility.NUMPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.DPAD -> toggleLayout(Utility.DPAD, autoCapsFlags, recapitalizeMode)
             KeyCode.SYMBOL -> toggleLayout(Utility.SYMBOLS, autoCapsFlags, recapitalizeMode)
-            KeyCode.TOGGLE_ONE_HANDED_MODE -> switchActions.setOneHandedModeEnabled(!Settings.getValues().mOneHandedModeEnabled)
-            KeyCode.SWITCH_ONE_HANDED_MODE -> switchActions.switchOneHandedMode()
+            KeyCode.TOGGLE_ONE_HANDED_MODE -> KeyboardSwitcher.getInstance().animateChange(false) {
+                switchActions.setOneHandedModeEnabled(!Settings.getValues().mOneHandedModeEnabled)
+            }
+            KeyCode.SWITCH_ONE_HANDED_MODE -> KeyboardSwitcher.getInstance().animateChange(false) { switchActions.switchOneHandedMode() }
             KeyCode.RESIZE_KEYBOARD -> KeyboardSwitcher.getInstance().startResizing()
-            KeyCode.TOGGLE_FLOATING_WINDOW -> {
+            KeyCode.TOGGLE_FLOATING_WINDOW -> KeyboardSwitcher.getInstance().animateChange(true) {
                 switchActions.setFloatingKeyboardEnabled(!Settings.getValues().mIsFloatingKeyboard)
                 KeyboardSwitcher.getInstance().reloadKeyboard()
             }

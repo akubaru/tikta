@@ -1,26 +1,30 @@
 package helium314.keyboard.latin.utils
 
-import android.annotation.SuppressLint
 import android.content.Context
 import android.content.res.Resources
+import android.graphics.Outline
 import android.graphics.Rect
 import android.os.Build
-import android.view.MotionEvent
+import android.view.Gravity
 import android.view.View
 import android.view.ViewGroup
-import android.widget.ImageView
+import android.view.ViewOutlineProvider
+import android.widget.FrameLayout
 import androidx.core.content.edit
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.isGone
 import androidx.core.view.isVisible
+import helium314.keyboard.keyboard.FloatingBounds
+import helium314.keyboard.keyboard.FloatingHandleBar
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.define.DebugFlags
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.settings.defaultFloatingHeight
+import helium314.keyboard.latin.settings.defaultFloatingWidth
 import helium314.keyboard.latin.settings.setFloatingSize
 
-// todo: add a frame around the keyboard (because other people care more about optics than I do)
 object FloatingKeyboardUtils {
     private val TAG = this::class.java.simpleName
     private val windowFrame = Rect()
@@ -45,11 +49,10 @@ object FloatingKeyboardUtils {
         if (DebugFlags.DEBUG_ENABLED)
             Log.d(TAG, "place floating view at $x, $y, width ${Settings.getValues().mFloatingWidth}, height ${Settings.getValues().mFloatingHeight}")
         ViewLayoutUtils.placeViewAt(view, x, y, Settings.getValues().mFloatingWidth, ViewGroup.LayoutParams.WRAP_CONTENT)
-        if (view.findViewById<View>(R.id.float_handle_container)?.isVisible == true)
-            return
+        (lp as? FrameLayout.LayoutParams)?.gravity = Gravity.TOP or Gravity.LEFT // margins are ignored in right to left languages otherwise
+        view.requestLayout()
+        setCardStyle(view, true)
         view.findViewById<View>(R.id.float_handle_container)?.isVisible = true
-        view.findViewById<ImageView>(R.id.drag_handle)?.setDragListener(view)
-        view.findViewById<ImageView>(R.id.resize_handle)?.setResizeListener(lp)
     }
 
     @JvmStatic
@@ -63,6 +66,9 @@ object FloatingKeyboardUtils {
         lp.leftMargin = 0
         lp.topMargin = 0
         view.findViewById<View>(R.id.float_handle_container)?.isGone = true
+        FloatingHandleBar.close(view)
+        setCardStyle(view, false)
+        view.requestLayout()
     }
 
     @JvmStatic
@@ -74,8 +80,8 @@ object FloatingKeyboardUtils {
         val maxX = maxX.coerceAtLeast(0)
         val maxY = maxY.coerceAtLeast(0)
         val width = context.resources.displayMetrics.widthPixels
-        val x = context.prefs().getInt(Settings.PREF_FLOATING_POS_X_PREFIX + width, width / 2)
-        val y = context.prefs().getInt(Settings.PREF_FLOATING_POS_Y_PREFIX + width, context.resources.displayMetrics.heightPixels / 2)
+        val x = context.prefs().getInt(Settings.PREF_FLOATING_POS_X_PREFIX + width, maxX / 2)
+        val y = context.prefs().getInt(Settings.PREF_FLOATING_POS_Y_PREFIX + width, (maxY - 80.dpToPx(context.resources)).coerceAtLeast(0))
         if (x > maxX || y > maxY)
             savePosition(context, maxX, maxY)
         return x.coerceIn(0, maxX) to y.coerceIn(0, maxY)
@@ -93,80 +99,66 @@ object FloatingKeyboardUtils {
         if (Settings.getValues().mToolbarMode == ToolbarMode.HIDDEN) 0
         else resources.getDimension(R.dimen.config_suggestions_strip_height).toInt()
 
-    @SuppressLint("ClickableViewAccessibility")
-    private fun View.setDragListener(view: View) {
-        var startX = 0f
-        var startY = 0f
-        val lp = view.layoutParams as ViewGroup.MarginLayoutParams
-        var positionX = lp.leftMargin.toFloat()
-        var positionY = lp.topMargin.toFloat()
-        setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX
-                    startY = event.rawY
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    startX = event.rawX
-                    startY = event.rawY
-                    val sv = Settings.getValues()
-                    val availableWidth = windowFrame.right - windowFrame.left
-                    val availableHeight = windowFrame.bottom - windowFrame.top
-                    positionX = (positionX + dx).coerceIn(0f, (availableWidth - sv.mFloatingWidth).toFloat())
-                    positionY = (positionY + dy).coerceIn(0f, availableHeight - extraHeight - sv.mFloatingHeight)
-                    lp.leftMargin = positionX.toInt()
-                    lp.topMargin = positionY.toInt()
-                    savePosition(context, lp.leftMargin, lp.topMargin)
-                    view.layoutParams = lp // to update immediately
-                    true
-                }
-                else -> false
-            }
-        }
+    @JvmStatic
+    fun getBounds(view: View): FloatingBounds {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams
+        val sv = Settings.getValues()
+        return FloatingBounds(lp?.leftMargin?.toFloat() ?: 0f, lp?.topMargin?.toFloat() ?: 0f, sv.mFloatingWidth.toFloat(), sv.mFloatingHeight.toFloat())
     }
 
-    @SuppressLint("ClickableViewAccessibility")
-    private fun View.setResizeListener(lp: ViewGroup.MarginLayoutParams) {
-        var startX = 0f
-        var startY = 0f
-        val scale = 3 / context.resources.displayMetrics.density
-        setOnTouchListener { _, event ->
-            when (event.action) {
-                MotionEvent.ACTION_DOWN -> {
-                    startX = event.rawX
-                    startY = event.rawY
-                    true
-                }
-                MotionEvent.ACTION_MOVE -> {
-                    val dx = event.rawX - startX
-                    val dy = event.rawY - startY
-                    startX = event.rawX
-                    startY = event.rawY
-                    val availableWidth = windowFrame.right - windowFrame.left
-                    val availableHeight = windowFrame.bottom - windowFrame.top
-                    val maxWidth = (availableWidth * 0.9f).toInt()
-                    val maxHeight = (availableHeight * 0.9f).toInt()
-                    // min size should be independent of orientation
-                    val minWidth = (minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.2)
-                        .toInt().coerceAtLeast(200)
-                    val minHeight = (minWidth * 0.75).toInt()
-                    // avoid setting window outside windowFrame, view behaves strange otherwise
-                    val newWidth = (Settings.getValues().mFloatingWidth + dx / scale).toInt()
-                        .coerceIn(minWidth, maxWidth)
-                        .coerceAtMost(availableWidth - lp.leftMargin)
-                    val newHeight = (Settings.getValues().mFloatingHeight + dy / scale).toInt()
-                        .coerceIn(minHeight, maxHeight)
-                        .coerceAtMost(availableHeight - extraHeight.toInt() - lp.topMargin)
-                    setFloatingSize(context, newWidth, newHeight)
-                    KeyboardSwitcher.getInstance().reloadKeyboard()
-                    // updating window is done in updateFloating, called by reloadKeyboard
-                    true
-                }
-                else -> false
-            }
-        }
+    fun getLimits(resources: Resources): FloatingBounds.Limits {
+        val areaWidth = (windowFrame.right - windowFrame.left).toFloat()
+        val areaHeight = (windowFrame.bottom - windowFrame.top).toFloat()
+        // min size should be independent of orientation
+        val minWidth = minOf(resources.displayMetrics.widthPixels, resources.displayMetrics.heightPixels) * 0.45f
+        return FloatingBounds.Limits(areaWidth, areaHeight, extraHeight, minWidth, areaWidth * 0.94f, minWidth * 0.5f, areaHeight * 0.6f)
     }
+
+    /** moves the view without storing the position */
+    fun moveTo(view: View, bounds: FloatingBounds) {
+        val lp = view.layoutParams as? ViewGroup.MarginLayoutParams ?: return
+        lp.leftMargin = bounds.x.toInt()
+        lp.topMargin = bounds.y.toInt()
+        view.layoutParams = lp // to update immediately
+    }
+
+    fun savePosition(context: Context, bounds: FloatingBounds) = savePosition(context, bounds.x.toInt(), bounds.y.toInt())
+
+    /** changes size and position, and reloads the keyboard */
+    fun setBounds(context: Context, bounds: FloatingBounds) {
+        savePosition(context, bounds)
+        setFloatingSize(context, bounds.width.toInt(), bounds.height.toInt())
+        // updating the window is done in setFloating, called when loading the keyboard
+        KeyboardSwitcher.getInstance().reloadKeyboard()
+    }
+
+    fun resetSize(context: Context) = KeyboardSwitcher.getInstance().animateChange(true) {
+        setFloatingSize(context, defaultFloatingWidth(context), defaultFloatingHeight(context))
+        KeyboardSwitcher.getInstance().reloadKeyboard()
+    }
+
+    private fun setCardStyle(view: View, floating: Boolean) {
+        val frame = view.findViewById<View>(R.id.main_keyboard_frame) ?: return
+        // shadow and animations are outside of the view
+        (view as? ViewGroup)?.clipChildren = !floating
+        (view.parent as? ViewGroup)?.clipChildren = false
+        frame.outlineProvider = if (floating) cardOutline else ViewOutlineProvider.BACKGROUND
+        frame.clipToOutline = floating
+        frame.elevation = if (floating) 6.dpToPx(view.resources).toFloat() else 0f
+        // the navigation bar is not below the keys when floating
+        for (id in intArrayOf(R.id.keyboard_view, R.id.emoji_palettes_view, R.id.clipboard_history_view)) {
+            val v = view.findViewById<View>(id) ?: continue
+            v.fitsSystemWindows = !floating
+            if (floating) v.setPadding(v.paddingLeft, v.paddingTop, v.paddingRight, 0)
+        }
+        if (!floating) view.requestApplyInsets()
+    }
+
+    private val cardOutline = object : ViewOutlineProvider() {
+        override fun getOutline(view: View, outline: Outline) =
+            outline.setRoundRect(0, 0, view.width, view.height, 20.dpToPx(view.resources).toFloat())
+    }
+
+    /** distance from the corner in dp where resizing can be started */
+    const val CORNER_REACH = 26
 }
