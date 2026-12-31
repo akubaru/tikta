@@ -20,6 +20,9 @@ object AppWorkarounds {
             // for all others we also add NO_SUGGESTIONS to avoid JS messing with the composing text
             inputType or InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS or InputType.TYPE_TEXT_VARIATION_WEB_EDIT_TEXT
         }
+        // Google Keep sets this flag for notes, but composing text works well there
+        else if (packageName == "com.google.android.keep" && inputType and InputType.TYPE_MASK_CLASS == InputType.TYPE_CLASS_TEXT)
+            inputType and InputType.TYPE_TEXT_FLAG_NO_SUGGESTIONS.inv()
         else inputType
     }
 

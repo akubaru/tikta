@@ -17,8 +17,8 @@ android {
         // versionName: 0.x.y until the first stable release (1.0.0), x for new features, y for fixes and small changes
         // versionCode continues from HeliBoard 4.2 (4201): it must never decrease,
         // and should stay below the next HeliBoard versionCode (4301 for 4.3), settings upgrades compare against it
-        versionCode = 4223
-        versionName = "0.4.4"
+        versionCode = 4224
+        versionName = "0.4.5"
         ndk {
             abiFilters.clear()
             abiFilters.addAll(listOf("armeabi-v7a", "arm64-v8a", "x86", "x86_64"))
