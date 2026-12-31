@@ -25,6 +25,7 @@ import helium314.keyboard.latin.common.Constants.Separators
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.GestureDataGatheringSettings
 import helium314.keyboard.latin.utils.ToolbarKey
+import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.defaultToolbarPref
 import helium314.keyboard.latin.utils.dpToPx
 import helium314.keyboard.latin.utils.getEnabledToolbarKeys
@@ -67,8 +68,12 @@ class ToolbarEditor(
     private val editable = getEditableToolbarKeys(GestureDataGatheringSettings.hasBackgroundGatheringPref(context.prefs()))
     val toolbarKeys = getEnabledToolbarKeys(context.prefs()).filter { it in editable }.distinct().toMutableList()
 
+    // keys that are not in the toolbar are either in the tools panel, or not shown at all
+    private val panelTools = if (hasToolsPanel()) panelKeys.filter { it != ToolbarKey.VOICE || Settings.getValues().mShowsVoiceInputKey } else emptyList()
+    private val panelHeading = createHeading(R.string.edit_toolbar_in_panel)
+    private val hiddenHeading = createHeading(R.string.edit_toolbar_hidden)
     private val chips = editable.associateWith { createChip(it) }
-    private val tiles = editable.associateWith { style.createTile(it, false).second }
+    private val tiles = editable.associateWith { style.createTile(it).second }
     private val bar = FrameLayout(context)
     private val barScroll = HorizontalScrollView(context)
     private val grid = FrameLayout(context)
@@ -78,10 +83,12 @@ class ToolbarEditor(
     private val hintHeight = 34.dpToPx(resources)
     private val doneSize = 32.dpToPx(resources)
     private val barWidth = editorWidth - doneSize - 3 * side / 2 - side / 2 - 2 * frameWidth
-    private val gridWidth = editorWidth - 2 * side - 2 * frameWidth
+    private val barLeft = doneSize + side + frameWidth
+    private val gridWidth = editorWidth - 2 * side
     private val columns = (editorWidth / 170.dpToPx(resources)).coerceIn(2, 4)
     private val tileWidth = gridWidth / columns
     private val tileHeight = 48.dpToPx(resources)
+    private val headingHeight = 28.dpToPx(resources)
 
     // drag state
     private var dragged: ToolbarKey? = null
@@ -108,11 +115,18 @@ class ToolbarEditor(
         addView(done, LayoutParams(doneSize, doneSize).apply { leftMargin = side / 2; topMargin = (stripHeight - doneSize) / 2 })
 
         barScroll.isHorizontalScrollBarEnabled = false
-        addFrame(barScroll)
         chips.values.forEach { bar.addView(it) }
         barScroll.addView(bar, LayoutParams(LayoutParams.WRAP_CONTENT, LayoutParams.MATCH_PARENT))
-        addView(barScroll, LayoutParams(barWidth + 2 * frameWidth, stripHeight - 4.dpToPx(resources)).apply {
-            leftMargin = doneSize + side
+        // the frame needs its own view, because foreground and background of a scroll view move with the content
+        val barFrame = FrameLayout(context)
+        val radius = 20.dpToPx(resources).toFloat()
+        barFrame.background = style.pill(style.frameColor).apply { cornerRadius = radius }
+        barFrame.foreground = style.pill(0).apply { cornerRadius = radius; setStroke(frameWidth, style.textColor) }
+        barFrame.clipToOutline = true
+        barFrame.setPadding(frameWidth)
+        barFrame.addView(barScroll)
+        addView(barFrame, LayoutParams(barWidth + 2 * frameWidth, stripHeight - 4.dpToPx(resources)).apply {
+            leftMargin = barLeft - frameWidth
             topMargin = 2.dpToPx(resources)
         })
 
@@ -135,7 +149,11 @@ class ToolbarEditor(
         addView(reset, LayoutParams(resetWidth, hintHeight, Gravity.RIGHT or Gravity.TOP).apply { topMargin = stripHeight })
 
         val gridScroll = ScrollView(context)
-        addFrame(gridScroll)
+        gridScroll.id = R.id.toolbar_editor_tools
+        gridScroll.isVerticalFadingEdgeEnabled = true // shows that there is more
+        gridScroll.setFadingEdgeLength(24.dpToPx(resources))
+        for (heading in listOf(panelHeading, hiddenHeading))
+            grid.addView(heading, LayoutParams(gridWidth, headingHeight))
         tiles.values.forEach { tile ->
             val margin = 4.dpToPx(resources)
             grid.addView(tile, LayoutParams(tileWidth - 2 * margin, tileHeight - 2 * margin).apply { setMargins(margin, margin, margin, margin) })
@@ -154,14 +172,6 @@ class ToolbarEditor(
         arrange(false)
     }
 
-    private fun addFrame(view: FrameLayout) {
-        val radius = 20.dpToPx(resources).toFloat()
-        view.background = style.pill(style.frameColor).apply { cornerRadius = radius }
-        view.foreground = style.pill(0).apply { cornerRadius = radius; setStroke(frameWidth, style.textColor) }
-        view.clipToOutline = true
-        view.setPadding(frameWidth)
-    }
-
     private fun createChip(key: ToolbarKey): ImageView = ImageView(context).apply {
         val button = style.createButton(key)
         tag = key
@@ -176,31 +186,47 @@ class ToolbarEditor(
     private fun arrange(animate: Boolean) {
         val chipWidth = getChipWidth()
         bar.minimumWidth = maxOf(barWidth, chipWidth * toolbarKeys.size) // scroll view ignores width in layoutParams
-        val others = editable.filterNot { it in toolbarKeys }
-        grid.minimumHeight = tileHeight * ((others.size + columns - 1) / columns)
+        val (inPanel, hidden) = editable.filterNot { it in toolbarKeys }.partition { it in panelTools }
+        val hiddenTop = getSectionHeight(inPanel.size)
+        grid.minimumHeight = hiddenTop + getSectionHeight(hidden.size)
+        place(panelHeading, inPanel.isNotEmpty(), 1f, 0, 0, animate)
+        place(hiddenHeading, hidden.isNotEmpty(), 1f, 0, hiddenTop, animate)
         editable.forEach { key ->
             val index = toolbarKeys.indexOf(key)
             val chip = chips[key]!!
             if (chip.layoutParams.width != chipWidth)
                 chip.layoutParams = chip.layoutParams.apply { width = chipWidth }
-            place(chip, index >= 0, key == dragged, index * chipWidth, 0, animate)
-            val gridIndex = others.indexOf(key)
-            place(tiles[key]!!, gridIndex >= 0, key == dragged, gridIndex % columns * tileWidth, gridIndex / columns * tileHeight, animate)
+            place(chip, index >= 0, if (key == dragged) 0f else 1f, index * chipWidth, 0, animate)
+            val isInPanel = key in panelTools
+            val gridIndex = (if (isInPanel) inPanel else hidden).indexOf(key)
+            val top = (if (isInPanel) 0 else hiddenTop) + headingHeight
+            val alpha = if (key == dragged) 0f else if (isInPanel) 1f else HIDDEN_ALPHA
+            place(tiles[key]!!, gridIndex >= 0, alpha, gridIndex % columns * tileWidth, top + gridIndex / columns * tileHeight, animate)
         }
     }
 
-    private fun place(view: View, used: Boolean, isGap: Boolean, x: Int, y: Int, animate: Boolean) {
+    private fun place(view: View, used: Boolean, alpha: Float, x: Int, y: Int, animate: Boolean) {
         val wasVisible = view.isVisible
         view.animate().cancel()
         view.isVisible = used
         if (!used) return
-        view.alpha = if (isGap) 0f else 1f
+        view.alpha = alpha
         if (animate && wasVisible) {
             view.animate().translationX(x.toFloat()).translationY(y.toFloat()).setDuration(ANIMATION_MILLIS)
         } else {
             view.translationX = x.toFloat()
             view.translationY = y.toFloat()
         }
+    }
+
+    private fun getSectionHeight(size: Int) = if (size == 0) 0 else headingHeight + tileHeight * ((size + columns - 1) / columns)
+
+    private fun createHeading(textId: Int) = TextView(context).apply {
+        setText(textId)
+        setTextColor(style.textColor)
+        textSize = 12f
+        gravity = Gravity.BOTTOM or Gravity.LEFT
+        setPadding(12.dpToPx(resources), 0, 0, 4.dpToPx(resources))
     }
 
     private fun getChipWidth() = maxOf(MIN_CHIP_WIDTH_DP.dpToPx(resources), barWidth / toolbarKeys.size.coerceAtLeast(1))
@@ -238,8 +264,7 @@ class ToolbarEditor(
             it.background = style.pill(style.raisedColor)
             addView(it, LayoutParams(48.dpToPx(resources), 36.dpToPx(resources)))
         }
-        ghostTile = style.createTile(key, false).second.also {
-            it.background = style.pill(style.raisedColor)
+        ghostTile = style.createTile(key, style.raisedColor).second.also {
             addView(it, LayoutParams(tileWidth, tileHeight - 6.dpToPx(resources)))
         }
         listOf(ghostChip!!, ghostTile!!).forEach { it.elevation = 6.dpToPx(resources).toFloat() }
@@ -252,7 +277,7 @@ class ToolbarEditor(
         val inBar = touchY < stripHeight + hintHeight / 2
         val old = toolbarKeys.toList()
         if (inBar) {
-            val x = touchX - barScroll.left - frameWidth + barScroll.scrollX
+            val x = touchX - barLeft + barScroll.scrollX
             // count includes the dragged key
             if (key !in toolbarKeys) toolbarKeys.add(key)
             val index = (x / getChipWidth()).toInt().coerceIn(0, toolbarKeys.size - 1)
@@ -277,8 +302,8 @@ class ToolbarEditor(
         val edge = 24.dpToPx(resources)
         val step = 4.dpToPx(resources)
         return when {
-            touchX < barScroll.left + edge && barScroll.canScrollHorizontally(-1) -> -step
-            touchX > barScroll.right - edge && barScroll.canScrollHorizontally(1) -> step
+            touchX < barLeft + edge && barScroll.canScrollHorizontally(-1) -> -step
+            touchX > barLeft + barWidth - edge && barScroll.canScrollHorizontally(1) -> step
             else -> 0
         }
     }
@@ -316,7 +341,13 @@ class ToolbarEditor(
     }
 
     companion object {
+        /** the button for the tools panel is only shown in this case, see SuggestionStripView */
+        private fun hasToolsPanel() = Settings.getValues().let {
+            it.mToolbarMode == ToolbarMode.EXPANDABLE && (it.mAutoHideToolbar || !it.mSuggestionsEnabled)
+        }
+
         private const val ANIMATION_MILLIS = 150L
+        private const val HIDDEN_ALPHA = 0.5f
         private const val MIN_CHIP_WIDTH_DP = 38
 
         /** places the editor over [strip] and [wrapper], which contains the keys */

@@ -8,4 +8,5 @@
     <item name="toolbar_editor" type="id" />
     <item name="toolbar_editor_done" type="id" />
     <item name="toolbar_editor_reset" type="id" />
+    <item name="toolbar_editor_tools" type="id" />
 </resources>

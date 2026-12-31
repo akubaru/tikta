@@ -563,6 +563,8 @@
     <string name="close_tools">Tutup alat</string>
     <string name="edit_toolbar">Pilih tombol bilah alat</string>
     <string name="edit_toolbar_hint">Tahan dan tarik, atau ketuk untuk memindahkan</string>
+    <string name="edit_toolbar_in_panel">Di menu alat</string>
+    <string name="edit_toolbar_hidden">Tidak ditampilkan</string>
     <string name="edit_toolbar_select_keyboard">Pilih Tikta sebagai keyboard untuk mengubah bilah alat</string>
     <string name="combine_with_english">Gabungkan dengan Inggris</string>
 </resources>

@@ -9,6 +9,9 @@ import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
+import android.widget.FrameLayout
+import android.widget.HorizontalScrollView
+import android.widget.ScrollView
 import androidx.core.content.edit
 import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -157,6 +160,18 @@ class ToolbarEditorTest {
         view.findViewById<View>(R.id.toolbar_editor_reset).performClick()
         assertEquals(default, toolbarKeys)
         assertFalse(ime.prefs().contains(Settings.PREF_TOOLBAR_KEYS))
+    }
+
+    @Test fun framesDoNotScroll() {
+        openEditor()
+        fun check(v: View) {
+            if (v is ScrollView || v is HorizontalScrollView) {
+                assertNull(v.background)
+                assertNull((v as FrameLayout).foreground)
+            }
+            if (v is ViewGroup) for (i in 0..<v.childCount) check(v.getChildAt(i))
+        }
+        check(editor)
     }
 
     @Test fun clipboardIsNotCoveredByTools() {

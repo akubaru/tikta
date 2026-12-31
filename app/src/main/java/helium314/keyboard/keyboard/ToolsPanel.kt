@@ -71,15 +71,15 @@ class ToolTileStyle(private val context: Context) {
     fun createButton(key: ToolbarKey) = createToolbarKey(context, key)
 
     /** returns the button used for icon, name and the click, and the tile */
-    fun createTile(key: ToolbarKey, inPanel: Boolean): Pair<ImageButton, View> {
+    fun createTile(key: ToolbarKey, color: Int = tileColor, showState: Boolean = false): Pair<ImageButton, View> {
         val button = createButton(key)
-        val isOn = inPanel && button.isActivated && key in toggleKeys
+        val isOn = showState && button.isActivated && key in toggleKeys
         val foreground = if (isOn) accentTextColor else textColor
         val tile = LinearLayout(context).apply {
             tag = key
             gravity = Gravity.CENTER_VERTICAL
             contentDescription = button.contentDescription
-            background = withRipple(pill(if (isOn) accentColor else if (inPanel) tileColor else raisedColor))
+            background = withRipple(pill(if (isOn) accentColor else color))
             setPadding(16.dpToPx(resources), 0, 12.dpToPx(resources), 0)
             val icon = ImageView(context)
             icon.setImageDrawable(button.drawable?.mutate()?.apply { setTint(foreground) })
@@ -163,7 +163,7 @@ class ToolsPanel(
     }
 
     private fun createTile(key: ToolbarKey): View {
-        val (button, tile) = style.createTile(key, true)
+        val (button, tile) = style.createTile(key, showState = true)
         tile.setOnClickListener { onClickTool(button) }
         return tile
     }
