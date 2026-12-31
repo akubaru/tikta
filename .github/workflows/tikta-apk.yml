@@ -26,6 +26,18 @@ jobs:
           distribution: 'temurin'
       - uses: gradle/actions/setup-gradle@v3
       - run: chmod +x gradlew
+      # Robolectric downloads large Android files when running the tests, which sometimes fails
+      - name: Find Android versions used in tests
+        id: robolectric
+        run: |
+          versions=$(grep -rhoE 'robolectric:[0-9.]+|(target|compile)Sdk = [0-9]+|sdk = \[[0-9, ]+\]' app/build.gradle.kts app/src/test | sort -u)
+          echo "$versions"
+          echo "key=$(sha256sum <<< "$versions" | cut -c1-16)" >> "$GITHUB_OUTPUT"
+      - uses: actions/cache@v4
+        with:
+          path: ~/.m2/repository/org/robolectric
+          key: robolectric-${{ steps.robolectric.outputs.key }}
+          restore-keys: robolectric-
       - name: Unit tests
         run: ./gradlew testRunTestsUnitTest
       - uses: actions/upload-artifact@v4
