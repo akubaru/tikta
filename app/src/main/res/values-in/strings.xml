@@ -578,4 +578,5 @@
     <string name="clipboard_time_minutes">%d mnt lalu</string>
     <string name="clipboard_time_hours">%d jam lalu</string>
     <string name="clipboard_time_days">%d hari lalu</string>
+    <string name="portrait">Potret</string>
 </resources>

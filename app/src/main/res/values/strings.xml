@@ -1424,4 +1424,5 @@ New dictionary:
     <string name="clipboard_time_minutes">%d min ago</string>
     <string name="clipboard_time_hours">%d hr ago</string>
     <string name="clipboard_time_days">%d d ago</string>
+    <string name="portrait">Portrait</string>
 </resources>
