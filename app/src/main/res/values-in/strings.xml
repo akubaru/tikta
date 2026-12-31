@@ -566,4 +566,16 @@
     <string name="edit_toolbar_hidden">Tidak ditampilkan</string>
     <string name="edit_toolbar_select_keyboard">Pilih Tikta sebagai keyboard untuk mengubah bilah alat</string>
     <string name="combine_with_english">Gabungkan dengan Inggris</string>
+    <string name="clipboard_pinned">Disematkan</string>
+    <string name="clipboard_recent">Terbaru</string>
+    <string name="clipboard_pin">Sematkan</string>
+    <string name="clipboard_unpin">Lepas sematan</string>
+    <string name="clipboard_delete">Hapus</string>
+    <string name="clipboard_hint">Tahan item untuk menyematkan atau menghapusnya</string>
+    <string name="clipboard_empty_title">Belum ada yang disalin</string>
+    <string name="clipboard_empty_text">Teks yang kamu salin muncul di sini. Sematkan yang ingin disimpan.</string>
+    <string name="clipboard_time_now">Baru saja</string>
+    <string name="clipboard_time_minutes">%d mnt lalu</string>
+    <string name="clipboard_time_hours">%d jam lalu</string>
+    <string name="clipboard_time_days">%d hari lalu</string>
 </resources>

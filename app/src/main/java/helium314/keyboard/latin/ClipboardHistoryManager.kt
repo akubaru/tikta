@@ -148,11 +148,8 @@ class ClipboardHistoryManager(
         removeClipboardSuggestion()
     }
 
-    fun canRemove(index: Int) = clipboardDao?.isPinned(index) == false
-
-    fun removeEntry(index: Int) {
-        if (canRemove(index))
-            clipboardDao?.deleteClipAt(index)
+    fun removeEntry(id: Long) {
+        clipboardDao?.deleteClip(id)
     }
 
     fun sortHistoryEntries() {

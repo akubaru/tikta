@@ -145,8 +145,6 @@ class ClipboardDao private constructor(private val db: Database) {
         db.writableDatabase.update(TABLE, cv, "$COLUMN_ID = ${entry.id}", null)
     }
 
-    fun isPinned(index: Int) = cache[index].isPinned
-
     fun getAt(index: Int) = cache[index]
 
     fun get(id: Long) = cache.first { it.id == id }
@@ -175,9 +173,9 @@ class ClipboardDao private constructor(private val db: Database) {
         db.writableDatabase.update(TABLE, cv, "$COLUMN_ID = ${entry.id}", null)
     }
 
-    // RecyclerView initiates this, so we don't call listener (or we'll get an IndexOutOfRangeException from RecyclerView)
-    fun deleteClipAt(index: Int) {
-        delete(listOf(cache[index]))
+    // the clipboard view initiates this, so we don't call listener
+    fun deleteClip(id: Long) {
+        delete(cache.filter { it.id == id })
     }
 
     private fun delete(entries: List<ClipboardHistoryEntry>) = synchronized(this) {
