@@ -2,12 +2,14 @@
 package helium314.keyboard
 
 import android.app.Activity
+import android.content.Context
 import android.inputmethodservice.InputMethodService
 import android.os.SystemClock
 import android.view.MotionEvent
 import android.view.View
 import android.view.View.MeasureSpec
 import android.view.ViewGroup
+import android.view.accessibility.AccessibilityManager
 import android.view.inputmethod.EditorInfo
 import android.widget.FrameLayout
 import android.widget.HorizontalScrollView
@@ -17,6 +19,7 @@ import androidx.core.view.isVisible
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.ToolbarEditor
 import helium314.keyboard.keyboard.getEditableToolbarKeys
+import helium314.keyboard.keyboard.getToolsPanelKeys
 import helium314.keyboard.keyboard.toolbarPrefWithKeys
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
@@ -29,6 +32,7 @@ import helium314.keyboard.latin.utils.prefs
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
+import org.robolectric.Shadows.shadowOf
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
 import org.robolectric.util.ReflectionHelpers
@@ -49,7 +53,8 @@ class ToolbarEditorTest {
     private lateinit var view: ViewGroup
     private val strip get() = view.findViewById<SuggestionStripView>(R.id.suggestion_strip_view)
     private val editor get() = view.findViewById<ToolbarEditor>(R.id.toolbar_editor)
-    private val toolbarKeys get() = getEnabledToolbarKeys(ime.prefs())
+    // there is no voice input when running tests, so the key is not shown in the editor
+    private val toolbarKeys get() = getEnabledToolbarKeys(ime.prefs()) - ToolbarKey.VOICE
 
     @BeforeTest fun setUp() {
         ime = Robolectric.setupService(LatinIME::class.java)
@@ -117,6 +122,7 @@ class ToolbarEditorTest {
         touch(MotionEvent.ACTION_MOVE, from.first + 3 to from.second + 3)
         touch(MotionEvent.ACTION_MOVE, to)
         touch(MotionEvent.ACTION_UP, to)
+        ShadowLooper.idleMainLooper(1, TimeUnit.SECONDS) // ghost moves to its place
         layout()
     }
 
@@ -145,11 +151,56 @@ class ToolbarEditorTest {
         assertNull(editor)
         assertNotNull(view.findViewById<View>(R.id.tools_panel))
         val toolbar = view.findViewById<ViewGroup>(R.id.toolbar)
-        assertEquals(added, (0..<toolbar.childCount).map { toolbar.getChildAt(it).tag })
+        assertEquals(added, (0..<toolbar.childCount).map { toolbar.getChildAt(it).tag } - ToolbarKey.VOICE)
     }
 
-    @Test fun tapAndReset() {
+    @Test fun dragInToolsPanel() {
         openEditor()
+        val toolbar = toolbarKeys
+        val panel = getToolsPanelKeys(ime.prefs())
+        drag(panel[0], center(shownKey(panel[3]))) // sort
+        val expected = panel.toMutableList().apply { add(3, removeAt(0)) }
+        assertEquals(expected, getToolsPanelKeys(ime.prefs()))
+
+        // place in tools panel is chosen when removing from toolbar
+        drag(ToolbarKey.EMOJI, center(shownKey(expected[2])))
+        expected.add(2, ToolbarKey.EMOJI)
+        assertEquals(expected, getToolsPanelKeys(ime.prefs()))
+        assertEquals(toolbar - ToolbarKey.EMOJI, toolbarKeys)
+
+        // hide a tool, and show another one
+        val scroll = view.findViewById<ScrollView>(R.id.toolbar_editor_tools)
+        val lastTool = center(shownKey(expected.last()))
+        scroll.scrollTo(0, (lastTool.second - editor.height / 2f).toInt())
+        layout()
+        drag(expected.last(), center(shownKey(ToolbarKey.SELECT_WORD)))
+        val hidden = expected.removeAt(expected.lastIndex)
+        assertEquals(expected, getToolsPanelKeys(ime.prefs()))
+        drag(ToolbarKey.LEFT, center(shownKey(expected.last())))
+        expected.add(expected.lastIndex, ToolbarKey.LEFT)
+        assertEquals(expected, getToolsPanelKeys(ime.prefs()))
+        assertFalse(hidden in toolbarKeys)
+
+        // the panel uses the new order
+        view.findViewById<View>(R.id.toolbar_editor_done).performClick()
+        layout()
+        assertNotNull(view.findViewById<View>(R.id.tools_panel).findViewWithTag<View>(expected.first()))
+        assertEquals(expected, getToolsPanelKeys(ime.prefs()))
+    }
+
+    @Test fun tapDoesNothing() {
+        openEditor()
+        val toolbar = toolbarKeys
+        shownKey(ToolbarKey.SETTINGS).performClick()
+        shownKey(ToolbarKey.UNDO).performClick()
+        assertEquals(toolbar, toolbarKeys)
+    }
+
+    @Test fun tapWithScreenReaderAndReset() {
+        val accessibilityManager = ime.getSystemService(Context.ACCESSIBILITY_SERVICE) as AccessibilityManager
+        shadowOf(accessibilityManager).setTouchExplorationEnabled(true)
+        openEditor()
+        val panel = getToolsPanelKeys(ime.prefs())
         val default = toolbarKeys
         shownKey(ToolbarKey.LEFT).performClick()
         assertEquals(default + ToolbarKey.LEFT, toolbarKeys)
@@ -157,9 +208,11 @@ class ToolbarEditorTest {
         assertEquals(default + ToolbarKey.LEFT - ToolbarKey.UNDO, toolbarKeys)
         for (key in toolbarKeys) shownKey(key).performClick()
         assertEquals(emptyList(), toolbarKeys)
+        assertEquals(listOf(ToolbarKey.VOICE), getEnabledToolbarKeys(ime.prefs())) // not lost
         view.findViewById<View>(R.id.toolbar_editor_reset).performClick()
         assertEquals(default, toolbarKeys)
         assertFalse(ime.prefs().contains(Settings.PREF_TOOLBAR_KEYS))
+        assertEquals(panel, getToolsPanelKeys(ime.prefs()))
     }
 
     @Test fun framesDoNotScroll() {

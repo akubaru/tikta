@@ -26,19 +26,35 @@ import androidx.recyclerview.widget.RecyclerView
 import androidx.viewpager2.widget.ViewPager2
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.common.Constants.Separators
+import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.createToolbarKey
 import helium314.keyboard.latin.utils.dpToPx
 import helium314.keyboard.latin.utils.getEnabledToolbarKeys
 
-/** Keys for the tools panel: everything that is useful outside of the toolbar, without the keys that already are in the toolbar */
+/** Keys for the tools panel, without the keys that already are in the toolbar */
 fun getToolsPanelKeys(prefs: SharedPreferences): List<ToolbarKey> {
     val inToolbar = getEnabledToolbarKeys(prefs)
-    return panelKeys.filterNot { it in inToolbar }
+    return readToolsPanelPref(prefs).filterNot { it in inToolbar }
 }
 
-internal val panelKeys = listOf(
+private fun readToolsPanelPref(prefs: SharedPreferences): List<ToolbarKey> {
+    val stored = LinkedHashMap<ToolbarKey, Boolean>()
+    prefs.getString(Settings.PREF_TOOLS_PANEL_KEYS, Defaults.PREF_TOOLS_PANEL_KEYS)!!.split(Separators.ENTRY).forEach { entry ->
+        val key = ToolbarKey.entries.firstOrNull { it.name == entry.substringBefore(Separators.KV) } ?: return@forEach
+        stored[key] = entry.substringAfter(Separators.KV) == "true"
+    }
+    // keys that are not stored may be in the toolbar, or added in an update
+    return stored.filterValues { it }.keys.toList() + defaultPanelKeys.filterNot { it in stored }
+}
+
+/** Setting for the tools panel. Contains only [panel] and [hidden], so other keys are back in their default place when removed from the toolbar */
+fun toolsPanelPref(panel: List<ToolbarKey>, hidden: List<ToolbarKey>) =
+    (panel.map { it.name + Separators.KV + true } + hidden.map { it.name + Separators.KV + false }).joinToString(Separators.ENTRY)
+
+internal val defaultPanelKeys = listOf(
     ToolbarKey.SETTINGS, ToolbarKey.ONE_HANDED, ToolbarKey.RESIZE, ToolbarKey.FLOATING, ToolbarKey.DPAD, ToolbarKey.NUMPAD,
     ToolbarKey.CLIPBOARD, ToolbarKey.EMOJI, ToolbarKey.SELECT_ALL, ToolbarKey.COPY, ToolbarKey.PASTE, ToolbarKey.CUT,
     ToolbarKey.UNDO, ToolbarKey.REDO, ToolbarKey.AUTOCORRECT, ToolbarKey.INCOGNITO, ToolbarKey.SPLIT, ToolbarKey.VOICE
@@ -57,6 +73,8 @@ class ToolTileStyle(private val context: Context) {
     /** opaque, for things on top of [frameColor] */
     val raisedColor = if (isDark) ColorUtils.compositeColors(ColorUtils.setAlphaComponent(textColor, 35), colors.get(ColorType.MAIN_BACKGROUND) or 0xFF000000.toInt())
         else colors.get(ColorType.KEY_BACKGROUND) or 0xFF000000.toInt()
+    /** keys can have the same color as the background */
+    val panelTileColor = if (raisedColor == colors.get(ColorType.MAIN_BACKGROUND) or 0xFF000000.toInt()) tileColor else raisedColor
 
     fun pill(color: Int) = GradientDrawable().apply {
         cornerRadius = 100.dpToPx(resources).toFloat()
@@ -71,7 +89,7 @@ class ToolTileStyle(private val context: Context) {
     fun createButton(key: ToolbarKey) = createToolbarKey(context, key)
 
     /** returns the button used for icon, name and the click, and the tile */
-    fun createTile(key: ToolbarKey, color: Int = tileColor, showState: Boolean = false): Pair<ImageButton, View> {
+    fun createTile(key: ToolbarKey, color: Int, showState: Boolean = false): Pair<ImageButton, View> {
         val button = createButton(key)
         val isOn = showState && button.isActivated && key in toggleKeys
         val foreground = if (isOn) accentTextColor else textColor
@@ -80,7 +98,7 @@ class ToolTileStyle(private val context: Context) {
             gravity = Gravity.CENTER_VERTICAL
             contentDescription = button.contentDescription
             background = withRipple(pill(if (isOn) accentColor else color))
-            setPadding(16.dpToPx(resources), 0, 12.dpToPx(resources), 0)
+            setPadding(14.dpToPx(resources), 0, 6.dpToPx(resources), 0)
             val icon = ImageView(context)
             icon.setImageDrawable(button.drawable?.mutate()?.apply { setTint(foreground) })
             icon.scaleType = ImageView.ScaleType.FIT_CENTER
@@ -91,7 +109,7 @@ class ToolTileStyle(private val context: Context) {
             label.textSize = 14f
             label.maxLines = 1
             label.ellipsize = TextUtils.TruncateAt.END
-            label.setPadding(12.dpToPx(resources), 0, 0, 0)
+            label.setPadding(9.dpToPx(resources), 0, 0, 0)
             addView(label, LinearLayout.LayoutParams(0, LinearLayout.LayoutParams.WRAP_CONTENT, 1f))
         }
         return button to tile
@@ -163,7 +181,7 @@ class ToolsPanel(
     }
 
     private fun createTile(key: ToolbarKey): View {
-        val (button, tile) = style.createTile(key, showState = true)
+        val (button, tile) = style.createTile(key, style.panelTileColor, true)
         tile.setOnClickListener { onClickTool(button) }
         return tile
     }
