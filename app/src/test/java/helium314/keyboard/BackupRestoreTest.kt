@@ -17,6 +17,8 @@ import helium314.keyboard.latin.utils.SubtypeSettings
 import helium314.keyboard.latin.utils.ToolbarMode
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.latin.utils.protectedPrefs
+import helium314.keyboard.settings.SettingsContainer
+import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.settings.preferences.BackupEncryption
 import helium314.keyboard.settings.preferences.createEncryptedBackup
 import helium314.keyboard.settings.preferences.restoreBackup
@@ -215,6 +217,12 @@ class BackupRestoreTest {
         setData(KeyboardTheme.STYLE_MATERIAL)
         assertTrue(restoreMaybeEncryptedBackup(context, backup, null))
         checkData(KeyboardTheme.STYLE_HOLO)
+    }
+
+    @Test fun canBeFoundInSearch() {
+        // it's only on the main screen, but all settings should be found
+        val results = SettingsContainer(context).filter("backup")
+        assertEquals(listOf(SettingsWithoutKey.BACKUP_RESTORE), results.map { it.key })
     }
 
     /** finds every setting that has a default value, and checks whether a changed value is restored with the correct type */
