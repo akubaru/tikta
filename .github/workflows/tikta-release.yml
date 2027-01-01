@@ -1,0 +1,96 @@
+name: Prepare release
+# Started manually: tests, builds and signs the APK, and creates a draft release with it.
+# The draft is only visible to maintainers, and has to be checked and published on GitHub.
+# The notes need to be in release-notes/<version>.md.
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    if: github.ref == 'refs/heads/tikta'
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Check version and release notes
+        id: version
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          version=$(sed -nE 's/^ *versionName = "([0-9]+\.[0-9]+\.[0-9]+)"$/\1/p' app/build.gradle.kts)
+          if [ -z "$version" ]; then
+            echo "::error::Could not find the version in app/build.gradle.kts"
+            exit 1
+          fi
+          if [ ! -s "release-notes/$version.md" ]; then
+            echo "::error::release-notes/$version.md is missing"
+            exit 1
+          fi
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$version")" ]; then
+            echo "::error::Version $version was released already, increase the version first"
+            exit 1
+          fi
+          echo "version=$version" >> "$GITHUB_OUTPUT"
+
+  build:
+    needs: check
+    uses: ./.github/workflows/tikta-apk.yml
+    secrets: inherit
+
+  draft:
+    needs: [ check, build ]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write # for creating the draft, all other jobs can only read
+    env:
+      VERSION: ${{ needs.check.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      # never changes, Android refuses updates with a different certificate
+      CERTIFICATE: 2b776021408fcbdd6184179d32a3b7e6fce976ae51efdc6f77f740019eb96a1d
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: Tikta-APK
+          path: apk
+      - name: Check APK
+        run: |
+          set -euo pipefail
+          tools=$(ls -d "$ANDROID_HOME"/build-tools/* | sort -V | tail -1)
+          apk="apk/Tikta-$VERSION.apk"
+          badging=$("$tools/aapt2" dump badging "$apk")
+          grep -q "^package: name='io.github.akubaru.tikta' .*versionName='$VERSION'" <<< "$badging"
+          certificates=$("$tools/apksigner" verify --print-certs "$apk")
+          if ! grep -q "$CERTIFICATE" <<< "$certificates"; then
+            echo "::error::The APK is signed with the wrong key"
+            exit 1
+          fi
+      - name: Create draft
+        run: |
+          set -euo pipefail
+          drafts=$(gh api --paginate "repos/$GITHUB_REPOSITORY/releases" --jq ".[] | select(.tag_name == \"v$VERSION\") | .html_url")
+          if [ -n "$drafts" ]; then
+            echo "::error::There is a release or draft for $VERSION already, delete the draft to create a new one"
+            exit 1
+          fi
+          {
+            cat "release-notes/$VERSION.md"
+            echo
+            echo "SHA-256 of the APK: \`$(sha256sum "apk/Tikta-$VERSION.apk" | cut -d' ' -f1)\`"
+            echo "SHA-256 of the signing certificate: \`$CERTIFICATE\`"
+          } > notes.md
+          title="Tikta $VERSION"
+          options=()
+          if [[ "$VERSION" == 0.* ]]; then
+            title="$title (beta)"
+            options+=(--prerelease)
+          fi
+          gh release create "v$VERSION" "apk/Tikta-$VERSION.apk" --draft --target "$GITHUB_SHA" \
+            --title "$title" --notes-file notes.md "${options[@]}"
+          echo "The draft is ready. Check and publish it on the [releases page]($GITHUB_SERVER_URL/$GITHUB_REPOSITORY/releases)." >> "$GITHUB_STEP_SUMMARY"

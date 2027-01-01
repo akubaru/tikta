@@ -62,6 +62,8 @@ Development happens on the `tikta` branch, while `main` follows HeliBoard. The `
 
 Release builds are signed in GitHub Actions with the `TIKTA_KEYSTORE_BASE64` and `TIKTA_KEYSTORE_PASSWORD` repository secrets. Forks need their own signing key. Never commit a key to the repository.
 
+To prepare a release, add `release-notes/<version>.md` and start the *Prepare release* workflow. It creates a draft with the signed APK, which then needs to be checked and published on GitHub.
+
 ## Contributing
 
 Bug reports and pull requests are welcome. See [CONTRIBUTING.md](CONTRIBUTING.md).
