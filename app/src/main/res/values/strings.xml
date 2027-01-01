@@ -1461,4 +1461,6 @@ New dictionary:
     <string name="typing_animation_simple">Simple</string>
     <!-- Shown if the emoji search has no result -->
     <string name="emoji_search_nothing_found">No matching emoji</string>
+    <!-- shown together with a button that opens the dictionary settings -->
+    <string name="emoji_search_needs_dictionary">Search needs an emoji dictionary</string>
 </resources>

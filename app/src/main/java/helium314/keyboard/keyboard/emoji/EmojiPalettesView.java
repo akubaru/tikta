@@ -198,6 +198,7 @@ public final class EmojiPalettesView extends LinearLayout
     private final EmojiLayoutParams mEmojiLayoutParams;
     private LinearLayout mTabStrip;
     @Nullable private ExpressiveEmojiTabs mExpressiveTabs;
+    @Nullable private ExpressiveEmojiSearchBar mSearchBar;
     private EmojiCategoryPageIndicatorView mEmojiCategoryPageIndicatorView;
     private KeyboardActionListener mKeyboardActionListener = KeyboardActionListener.EMPTY_LISTENER;
     private final EmojiCategory mEmojiCategory;
@@ -247,7 +248,8 @@ public final class EmojiPalettesView extends LinearLayout
         iconView.setContentDescription(mEmojiCategory.getAccessibilityDescription(category));
         iconView.setTag(category);
         host.addView(iconView);
-        iconView.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
+        final int width = mSearchBar == null ? 0 : ExpressiveEmojiSearchBar.getTabWidth(getContext());
+        iconView.setLayoutParams(new LinearLayout.LayoutParams(width, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         iconView.setOnClickListener(this);
         if (category == EmojiCategory.Category.RECENTS) {
             iconView.setOnLongClickListener(v -> {
@@ -265,9 +267,14 @@ public final class EmojiPalettesView extends LinearLayout
         mEmojiCategory.initialize();
         mTabStrip = (LinearLayout) KeyboardSwitcher.getInstance().getEmojiTabStrip();
         if (Settings.getValues().isSecondaryStripVisible()) {
-            mExpressiveTabs = ExpressiveEmojiTabs.create(mTabStrip);
+            mSearchBar = ExpressiveEmojiSearchBar.create(mTabStrip, () -> {
+                AudioAndHapticFeedbackManager.getInstance().performHapticAndAudioFeedback(KeyCode.NOT_SPECIFIED, this, HapticEvent.KEY_PRESS);
+                mKeyboardActionListener.onCodeInput(KeyCode.EMOJI_SEARCH, NOT_A_COORDINATE, NOT_A_COORDINATE, false);
+            });
+            final LinearLayout tabs = mSearchBar == null ? mTabStrip : mSearchBar.getTabs();
+            mExpressiveTabs = ExpressiveEmojiTabs.create(tabs);
             for (EmojiCategory.CategoryProperties properties : mEmojiCategory.getShownCategories()) {
-                addTab(mTabStrip, properties.getCategory());
+                addTab(tabs, properties.getCategory());
             }
         }
 
@@ -374,6 +381,7 @@ public final class EmojiPalettesView extends LinearLayout
         mEmojiCategory.reloadRecents(); // in case recents changed from outside emoji keyboards
         setupSidePadding();
         initDictionaryFacilitator();
+        if (mSearchBar != null) mSearchBar.show(getVisibility() != VISIBLE);
     }
 
     private void addRecentKey(Key key) {

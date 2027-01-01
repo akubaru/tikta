@@ -13,6 +13,7 @@ import android.graphics.RectF
 import android.graphics.drawable.Drawable
 import android.os.SystemClock
 import android.view.View
+import android.widget.HorizontalScrollView
 import android.widget.ImageView
 import android.widget.LinearLayout
 import androidx.annotation.DrawableRes
@@ -96,6 +97,15 @@ internal class ExpressiveEmojiTabs private constructor(private val strip: Linear
             strip.postOnAnimation(frame)
         }
         show()
+        scrollTo(tab, animate)
+    }
+
+    /** the neighbors should be visible too, so the selected category is moved to the center */
+    private fun scrollTo(tab: View, animate: Boolean) {
+        val scrollView = strip.parent as? HorizontalScrollView ?: return
+        val x = ((tab.left + tab.right - scrollView.width) / 2).coerceIn(0, (strip.width - scrollView.width).coerceAtLeast(0))
+        if (animate && strip.isShown && ExpressivePopup.animationsEnabled()) scrollView.smoothScrollTo(x, 0)
+        else scrollView.scrollTo(x, 0)
     }
 
     private fun onFrame() {

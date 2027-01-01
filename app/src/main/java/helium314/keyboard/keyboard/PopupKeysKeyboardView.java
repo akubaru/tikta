@@ -16,6 +16,7 @@ import android.util.AttributeSet;
 import android.view.Gravity;
 import android.view.MotionEvent;
 import android.view.View;
+import android.widget.HorizontalScrollView;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -203,8 +204,11 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         container.setY(containerY);
 
         // This is needed for cases where there's also a text popup above this keyboard
-        final int panelMaxX = parentView.getMeasuredWidth() - getMeasuredWidth();
-        var panelFinalX = Math.max(0, Math.min(panelMaxX - margin, Math.max(margin, x)));
+        // only part of the parent is visible if it can be scrolled horizontally
+        final int visibleStart = parentView.getParent() instanceof HorizontalScrollView s ? s.getScrollX() : 0;
+        final int visibleEnd = parentView.getParent() instanceof HorizontalScrollView s ? visibleStart + s.getWidth() : parentView.getMeasuredWidth();
+        final int panelMaxX = visibleEnd - getMeasuredWidth();
+        var panelFinalX = Math.max(visibleStart, Math.min(panelMaxX - margin, Math.max(visibleStart + margin, x)));
         var center = panelFinalX + getMeasuredWidth() / 2;
         var layoutGravity = center < pointX - getKeyboard().mMostCommonKeyWidth / 2?
                         Gravity.RIGHT : center > pointX + getKeyboard().mMostCommonKeyWidth / 2? Gravity.LEFT : Gravity.CENTER_HORIZONTAL;
@@ -217,8 +221,8 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         }
 
         // Ensure the horizontal position of the panel does not extend past the parentView edges.
-        int containerMaxX = parentView.getMeasuredWidth() - container.getMeasuredWidth();
-        int containerFinalX = Math.max(0, Math.min(containerMaxX, containerAdjustedX));
+        int containerMaxX = visibleEnd - container.getMeasuredWidth();
+        int containerFinalX = Math.max(visibleStart, Math.min(containerMaxX, containerAdjustedX));
         int containerX = containerFinalX + CoordinateUtils.x(mCoordinates);
         container.setX(containerX);
         setTranslationX(panelFinalX - containerFinalX);

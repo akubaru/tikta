@@ -605,4 +605,5 @@
     <string name="typing_animation_expressive">Expressive</string>
     <string name="typing_animation_simple">Sederhana</string>
     <string name="emoji_search_nothing_found">Emoji tidak ditemukan</string>
+    <string name="emoji_search_needs_dictionary">Pencarian butuh kamus emoji</string>
 </resources>

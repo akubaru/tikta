@@ -13,6 +13,7 @@ import android.text.TextUtils;
 
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode;
+import helium314.keyboard.latin.SuggestedWords;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.StringUtils;
 
@@ -45,6 +46,7 @@ final class DynamicGridKeyboard extends Keyboard {
     private final int mMaxKeyCount;
     private final boolean mFixedRowCount;
     private final boolean mIsRecents;
+    private final boolean mSingleRow;
     private final ArrayDeque<GridKey> mGridKeys = new ArrayDeque<>();
     private final ArrayDeque<Key> mPendingKeys = new ArrayDeque<>();
 
@@ -53,23 +55,29 @@ final class DynamicGridKeyboard extends Keyboard {
 
     public static DynamicGridKeyboard ofKeyCount(SharedPreferences prefs, Keyboard templateKeyboard,
             int maxKeyCount, boolean isRecents, int width) {
-        return new DynamicGridKeyboard(prefs, templateKeyboard, maxKeyCount, isRecents, width, false);
+        return new DynamicGridKeyboard(prefs, templateKeyboard, maxKeyCount, isRecents, width, false, false);
     }
 
     public static DynamicGridKeyboard ofRowCount(SharedPreferences prefs, Keyboard templateKeyboard,
             int maxRowCount, boolean isRecents, int width) {
-        return new DynamicGridKeyboard(prefs, templateKeyboard, maxRowCount, isRecents, width, true);
+        return new DynamicGridKeyboard(prefs, templateKeyboard, maxRowCount, isRecents, width, true, false);
+    }
+
+    /** one row that is as wide as necessary for showing all keys, it should be put in a view that can be scrolled */
+    public static DynamicGridKeyboard ofSingleRow(SharedPreferences prefs, Keyboard templateKeyboard, int width) {
+        return new DynamicGridKeyboard(prefs, templateKeyboard, 1, false, width, true, true);
     }
 
     private DynamicGridKeyboard(SharedPreferences prefs, Keyboard templateKeyboard,
-            int maxCount, boolean isRecents, int width, boolean fixedRowCount) {
+            int maxCount, boolean isRecents, int width, boolean fixedRowCount, boolean singleRow) {
         super(templateKeyboard);
         // todo: would be better to keep them final and not require width, but how to properly set width of the template keyboard?
         //  an alternative would be to always create the templateKeyboard with full width
         final int paddingWidth = mOccupiedWidth - mBaseWidth;
         mBaseWidth = width - paddingWidth;
         mOccupiedWidth = width;
-        final float spacerWidth = Settings.getValues().mSplitKeyboardSpacerRelativeWidth * mBaseWidth;
+        mSingleRow = singleRow;
+        final float spacerWidth = singleRow ? 0 : Settings.getValues().mSplitKeyboardSpacerRelativeWidth * mBaseWidth;
         final Key key0 = getTemplateKey(Constants.RECENTS_TEMPLATE_KEY_CODE_0);
         final Key key1 = getTemplateKey(Constants.RECENTS_TEMPLATE_KEY_CODE_1);
         final int horizontalGap = Math.abs(key1.getX() - key0.getX()) - key0.getWidth();
@@ -77,7 +85,7 @@ final class DynamicGridKeyboard extends Keyboard {
         mHorizontalGap = (int) (horizontalGap * widthScale);
         mHorizontalStep = (int) ((key0.getWidth() + horizontalGap) * widthScale);
         mVerticalStep = (int) ((key0.getHeight() + mVerticalGap) / Math.sqrt(Settings.getValues().mKeyboardHeightScale));
-        mColumnsNum = mBaseWidth / mHorizontalStep;
+        mColumnsNum = singleRow ? SuggestedWords.MAX_SUGGESTIONS : mBaseWidth / mHorizontalStep;
         if (spacerWidth > 0)
             setSpacerColumns(spacerWidth);
         mMaxKeyCount = fixedRowCount? maxCount * getOccupiedColumnCount() : maxCount;
@@ -127,6 +135,10 @@ final class DynamicGridKeyboard extends Keyboard {
         final int count = mFixedRowCount ? mMaxKeyCount : mGridKeys.size();
         final int row = (count - 1) / getOccupiedColumnCount() + 1;
         return row * mVerticalStep;
+    }
+
+    int getGridWidth() {
+        return mSingleRow ? Math.max(mOccupiedWidth, mGridKeys.size() * mHorizontalStep + mHorizontalGap) : mOccupiedWidth;
     }
 
     public int getOccupiedColumnCount() {

@@ -130,7 +130,7 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
     protected void onMeasure(int widthMeasureSpec, int heightMeasureSpec) {
         final Keyboard keyboard = getKeyboard();
         if (keyboard instanceof DynamicGridKeyboard) {
-            final int width = keyboard.mOccupiedWidth + getPaddingLeft() + getPaddingRight();
+            final int width = ((DynamicGridKeyboard) keyboard).getGridWidth() + getPaddingLeft() + getPaddingRight();
             final int occupiedHeight = ((DynamicGridKeyboard) keyboard).getOccupiedHeight();
             final int height = occupiedHeight + getPaddingTop() + getPaddingBottom();
             setMeasuredDimension(width, height);
