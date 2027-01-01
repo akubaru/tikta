@@ -18,6 +18,7 @@ import android.view.inputmethod.InputMethodSubtype;
 import androidx.annotation.NonNull;
 import androidx.core.util.TypedValueCompat;
 
+import helium314.keyboard.keyboard.KeyPressAnimation;
 import helium314.keyboard.latin.gesture.GlideTyping;
 import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.compat.IsLockedCompatKt;
@@ -78,6 +79,7 @@ public class SettingsValues {
     public final boolean mShowTldPopupKeys;
     public final boolean mSpaceForLangChange;
     public final boolean mShowsEmojiKey;
+    public final boolean mExpressiveTypingAnimation;
     public final List<String> mCommaPopupTools;
     public final List<String> mEnterPopupTools;
     public final boolean mShowsDpadKey;
@@ -217,6 +219,7 @@ public class SettingsValues {
         mShowTldPopupKeys = prefs.getBoolean(Settings.PREF_SHOW_TLD_POPUP_KEYS, Defaults.PREF_SHOW_TLD_POPUP_KEYS);
         mSpaceForLangChange = prefs.getBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG);
         mShowsEmojiKey = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY);
+        mExpressiveTypingAnimation = KeyPressAnimation.EXPRESSIVE.equals(prefs.getString(Settings.PREF_TYPING_ANIMATION, Defaults.PREF_TYPING_ANIMATION));
         mCommaPopupTools = PopupTools.INSTANCE.parse(prefs.getString(Settings.PREF_COMMA_POPUP_TOOLS, Defaults.INSTANCE.getPREF_COMMA_POPUP_TOOLS()));
         mEnterPopupTools = PopupTools.INSTANCE.parse(prefs.getString(Settings.PREF_ENTER_POPUP_TOOLS, Defaults.INSTANCE.getPREF_ENTER_POPUP_TOOLS()));
         mShowsDpadKey = prefs.getBoolean(Settings.PREF_SHOW_DPAD_KEY, Defaults.PREF_SHOW_DPAD_KEY);

@@ -7,6 +7,7 @@ import android.os.Build
 import android.util.TypedValue
 import android.view.Gravity
 import helium314.keyboard.keyboard.KeyboardActionListener
+import helium314.keyboard.keyboard.KeyPressAnimation
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.latin.BuildConfig
 import helium314.keyboard.latin.common.Constants.Separators
@@ -49,6 +50,7 @@ object Defaults {
     const val PREF_THEME_STYLE = KeyboardTheme.STYLE_EXPRESSIVE
     const val PREF_APP_LANGUAGE = AppLanguage.ENGLISH
     const val PREF_KEY_SHAPE = KeyboardTheme.KEY_SHAPE_ROUND
+    const val PREF_TYPING_ANIMATION = KeyPressAnimation.EXPRESSIVE
     const val PREF_CONTRAST_FUNCTIONAL_KEYS = false
     fun PREF_ICON_STYLE(prefs: SharedPreferences) = prefs.getString(Settings.PREF_THEME_STYLE, PREF_THEME_STYLE)!!
     const val PREF_ACCENT_SHIFTED_ICON = false

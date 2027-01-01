@@ -1454,4 +1454,9 @@ New dictionary:
     <!-- Shown below a selected tool -->
     <string name="popup_tools_has_key">Hidden while it has its own key</string>
     <string name="popup_tools_needs_language">Needs a second language</string>
+    <!-- Setting for the animation of pressed keys -->
+    <string name="typing_animation">Typing animation</string>
+    <string name="typing_animation_expressive">Expressive</string>
+    <!-- Typing animation without smooth changes -->
+    <string name="typing_animation_simple">Simple</string>
 </resources>

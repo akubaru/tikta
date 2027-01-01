@@ -5,6 +5,7 @@ import android.graphics.drawable.Drawable
 import android.graphics.drawable.GradientDrawable
 import android.os.Build
 import android.os.SystemClock
+import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.dpToPx
 import kotlin.math.max
 import kotlin.math.min
@@ -29,7 +30,7 @@ class KeyPressAnimation(private val view: MainKeyboardView) {
     private fun position(key: Key) = (key.x.toLong() shl 32) or (key.y.toLong() and 0xFFFFFFFFL)
 
     fun onPressed(key: Key) {
-        if (!view.isAttachedToWindow || !ExpressivePopup.animationsEnabled()) return
+        if (!view.isAttachedToWindow || !isEnabled()) return
         val press = presses.getOrPut(position(key)) { Press(key) }
         // the reaction should be visible immediately
         press.spring.value = max(press.spring.value, INITIAL_PROGRESS)
@@ -139,6 +140,14 @@ class KeyPressAnimation(private val view: MainKeyboardView) {
     }
 
     companion object {
+        // values of the setting
+        const val EXPRESSIVE = "expressive"
+        const val SIMPLE = "simple" // no animation, keys and letter preview change immediately
+
+        @JvmStatic
+        fun isEnabled() = Settings.getValues().mExpressiveTypingAnimation && ExpressivePopup.isExpressive()
+                && ExpressivePopup.animationsEnabled()
+
         private const val STIFFNESS = 1400f
         private const val DAMPING = 0.6f
         private const val INITIAL_PROGRESS = 0.4f

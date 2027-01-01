@@ -172,4 +172,20 @@ class KeyPressAnimationTest {
         createView()
         assertNull(animation)
     }
+
+    @Test fun `simple animation changes immediately and can be switched without new keyboard`() {
+        ime.prefs().edit(true) { putString(Settings.PREF_TYPING_ANIMATION, KeyPressAnimation.SIMPLE); putBoolean(Settings.PREF_POPUP_ON, true) }
+        Settings.getInstance().loadSettings(ime)
+        createView()
+        touch(MotionEvent.ACTION_DOWN, letter())
+        assertEquals(1f, animation!!.getScale(letter()))
+        for (preview in findPreviews()) assertEquals(1f, preview.scaleX)
+        touch(MotionEvent.ACTION_UP, letter())
+        waitFor(500)
+        ime.prefs().edit(true) { putString(Settings.PREF_TYPING_ANIMATION, KeyPressAnimation.EXPRESSIVE) }
+        Settings.getInstance().loadSettings(ime)
+        touch(MotionEvent.ACTION_DOWN, letter())
+        assertTrue(animation!!.getScale(letter()) < 1f)
+        touch(MotionEvent.ACTION_UP, letter())
+    }
 }

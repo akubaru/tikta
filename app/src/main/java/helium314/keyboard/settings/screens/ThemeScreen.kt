@@ -233,6 +233,7 @@ private val KEY_SHAPES = linkedMapOf(
 internal fun themeSettings(style: String): List<Any?> = listOf(
     R.string.theme_more,
     Settings.PREF_THEME_KEY_BORDERS,
+    if (style == KeyboardTheme.STYLE_EXPRESSIVE) Settings.PREF_TYPING_ANIMATION else null,
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && style == KeyboardTheme.STYLE_EXPRESSIVE)
         Settings.PREF_CONTRAST_FUNCTIONAL_KEYS else null,
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P)

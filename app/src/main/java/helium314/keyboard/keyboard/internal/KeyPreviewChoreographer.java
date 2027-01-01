@@ -13,8 +13,8 @@ import android.view.ViewGroup;
 import android.view.animation.AccelerateInterpolator;
 import android.view.animation.OvershootInterpolator;
 
-import helium314.keyboard.keyboard.ExpressivePopup;
 import helium314.keyboard.keyboard.Key;
+import helium314.keyboard.keyboard.KeyPressAnimation;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.common.CoordinateUtils;
@@ -97,7 +97,7 @@ public final class KeyPreviewChoreographer {
     }
 
     private static boolean isAnimated() {
-        return ExpressivePopup.isExpressive() && ExpressivePopup.animationsEnabled();
+        return KeyPressAnimation.isEnabled();
     }
 
     public void placeAndShowKeyPreview(final Key key, final KeyboardIconsSet iconsSet,

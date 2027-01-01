@@ -88,6 +88,8 @@ class ThemeScreenTest {
     private fun find(text: String, last: Boolean = false) = nodes().run { if (last) reversed() else this }.firstOrNull { node ->
         node.config.getOrNull(SemanticsActions.OnClick) != null
                 && node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
+                // the typing animation has the same name, but is not a picture
+                && (!last || node.config.getOrNull(SemanticsProperties.Selected) != null)
     }
 
     /** some names exist for key style and icon style, [last] is for the latter */
@@ -235,7 +237,7 @@ class ThemeScreenTest {
         open()
         val shown = themeSettings(KeyboardTheme.STYLE_EXPRESSIVE)
         listOf(
-            Settings.PREF_CONTRAST_FUNCTIONAL_KEYS,
+            Settings.PREF_CONTRAST_FUNCTIONAL_KEYS, Settings.PREF_TYPING_ANIMATION,
             Settings.PREF_ACCENT_SHIFTED_ICON, Settings.PREF_CUSTOM_ICON_NAMES, Settings.PREF_THEME_KEY_BORDERS,
             Settings.PREF_THEME_DAY_NIGHT, Settings.PREF_NAVBAR_COLOR,
             SettingsWithoutKey.BACKGROUND_IMAGE, SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE
