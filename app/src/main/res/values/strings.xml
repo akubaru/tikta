@@ -1434,6 +1434,9 @@ New dictionary:
     <string name="theme_edit">Edit “%s”</string>
     <string name="theme_manage">Your own colors</string>
     <string name="theme_manage_summary">Create, import, edit or delete</string>
+    <string name="key_style">Key style</string>
+    <!-- Group of older keyboard styles, in contrast to "Expressive" -->
+    <string name="key_style_classic">Classic</string>
     <string name="theme_more">More options</string>
     <string name="theme_icons">Icons</string>
     <string name="theme_background">Background</string>

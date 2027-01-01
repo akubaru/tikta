@@ -229,7 +229,7 @@
     <string name="dictionary_load_error">Gagal memuat file kamus</string>
     <string name="user_dict_add_word_button">Tambahkan kata</string>
     <string name="theme_style">Gaya keyboard</string>
-    <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Bulat</string>
+    <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Rounded</string>
     <string name="theme_colors_night">Warna (mode malam)</string>
     <string name="theme_navbar">Bilah navigasi warna</string>
     <string name="theme_name_darker" tools:keep="@string/theme_name_darker">Gelap gulita</string>
@@ -380,7 +380,7 @@
     <string name="label_toolbar_key" tools:keep="@string/label_toolbar_key">Tampilkan sembunyikan bilah alat</string>
     <string name="customize_toolbar_key_codes">Sesuaikan kode tombol bilah alat</string>
     <string name="label_switch_onehanded_key" tools:keep="@string/label_switch_onehanded_key">Beralih ke sisi mode satu tangan</string>
-    <string name="icon_style">Ikon style</string>
+    <string name="icon_style">Gaya ikon</string>
     <string name="label_bin" tools:keep="@string/label_bin">bin</string>
     <string name="custom_subtype">Subtipe khusus</string>
     <string name="settings_screen_secondary_layouts">Tata letak sekunder</string>
@@ -586,6 +586,8 @@
     <string name="theme_edit">Ubah “%s”</string>
     <string name="theme_manage">Warna buatan sendiri</string>
     <string name="theme_manage_summary">Buat, impor, ubah, atau hapus</string>
+    <string name="key_style">Gaya tombol</string>
+    <string name="key_style_classic">Klasik</string>
     <string name="theme_more">Opsi lain</string>
     <string name="theme_icons">Ikon</string>
     <string name="theme_background">Latar belakang</string>

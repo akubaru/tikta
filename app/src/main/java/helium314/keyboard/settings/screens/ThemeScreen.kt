@@ -185,20 +185,22 @@ fun ThemeScreen(
                 }
             }
 
-            PreviewGrid(stringResource(R.string.theme_style), 80, KeyboardTheme.STYLES.toList(), style, {
-                KeyboardTheme.setThemeStyle(prefs, it)
-            }, { it.getStringResourceOrName("style_name_", ctx) }) {
-                val colors = remember(changes, selected, isNight) { KeyboardTheme.getPreviewColors(selected, colorContext, isNight, it) }
-                KeyShapePreview(KeyCorners.of(it, KeyboardTheme.KEY_SHAPE_ROUND), colors)
+            // the shape is only used for expressive style, so style and shape are a single choice for the user
+            val isExpressive = style == KeyboardTheme.STYLE_EXPRESSIVE
+            val styleColors = remember(changes, selected, isNight) {
+                KeyboardTheme.STYLES.associateWith { KeyboardTheme.getPreviewColors(selected, colorContext, isNight, it) }
             }
-
-            if (style == KeyboardTheme.STYLE_EXPRESSIVE)
-                PreviewGrid(stringResource(R.string.key_shape), 80, KEY_SHAPES.keys.toList(), shape, {
-                    prefs.edit { putString(Settings.PREF_KEY_SHAPE, it) }
-                    KeyboardSwitcher.getInstance().setThemeNeedsReload()
-                }, { ctx.getString(KEY_SHAPES[it]!!) }) {
-                    KeyShapePreview(KeyCorners.of(style, it), selectedColors)
-                }
+            PreviewGrid(stringResource(R.string.key_style), 80, KEY_SHAPES.keys.toList(), if (isExpressive) shape else null, {
+                prefs.edit { putString(Settings.PREF_KEY_SHAPE, it) }
+                KeyboardTheme.setThemeStyle(prefs, KeyboardTheme.STYLE_EXPRESSIVE)
+            }, { ctx.getString(KEY_SHAPES[it]!!) }, KeyboardTheme.STYLE_EXPRESSIVE.getStringResourceOrName("style_name_", ctx)) {
+                KeyShapePreview(KeyCorners.of(KeyboardTheme.STYLE_EXPRESSIVE, it), styleColors[KeyboardTheme.STYLE_EXPRESSIVE]!!)
+            }
+            PreviewGrid(null, 80, KeyboardTheme.STYLES.filter { it != KeyboardTheme.STYLE_EXPRESSIVE }, style, {
+                KeyboardTheme.setThemeStyle(prefs, it)
+            }, { it.getStringResourceOrName("style_name_", ctx) }, stringResource(R.string.key_style_classic)) {
+                KeyShapePreview(KeyCorners.of(it, shape), styleColors[it]!!)
+            }
 
             val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))!!
             PreviewGrid(stringResource(R.string.icon_style), 80, KeyboardTheme.ICON_STYLES.toList(), iconStyle, {
@@ -336,16 +338,21 @@ private fun DayNightButtons(night: Boolean, vertical: Boolean, onSelect: (Boolea
 /** Pictures with a name, in columns that are at least [minWidth] dp wide if there is enough space for three of them. */
 @Composable
 private fun PreviewGrid(
-    title: String,
+    title: String?,
     minWidth: Int,
     items: List<String>,
-    selected: String,
+    selected: String?,
     onSelect: (String) -> Unit,
     getName: (String) -> String,
+    subtitle: String? = null,
     picture: @Composable (String) -> Unit,
 ) {
     Column(Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp)) {
-        PreferenceCategory(title)
+        if (title != null)
+            PreferenceCategory(title)
+        if (subtitle != null)
+            Text(subtitle, Modifier.padding(start = 12.dp, bottom = 8.dp),
+                color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.titleSmall)
         BoxWithConstraints {
             val columns = (maxWidth.value / (minWidth + 8)).toInt().coerceIn(3, 8)
             Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {

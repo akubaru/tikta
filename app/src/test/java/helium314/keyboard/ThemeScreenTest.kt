@@ -90,7 +90,7 @@ class ThemeScreenTest {
                 && node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
     }
 
-    /** some names exist for keyboard style and icon style, [last] is for the latter */
+    /** some names exist for key style and icon style, [last] is for the latter */
     private fun tap(text: String, last: Boolean = false) {
         val node = assertNotNull(find(text, last), "$text not found")
         assertTrue(node.size.height >= 48 * context.resources.displayMetrics.density, "$text is too small")
@@ -130,9 +130,12 @@ class ThemeScreenTest {
 
     @Test fun tapSelectsKeyShape() {
         open()
+        assertEquals(true, isSelected("Round"))
         tap("Square")
         assertEquals(KeyboardTheme.KEY_SHAPE_SQUARE, prefs.getString(Settings.PREF_KEY_SHAPE, null))
+        assertEquals(KeyboardTheme.STYLE_EXPRESSIVE, prefs.getString(Settings.PREF_THEME_STYLE, null))
         assertEquals(true, isSelected("Square"))
+        assertEquals(false, isSelected("Round"))
     }
 
     @Test fun tapSelectsIconStyle() {
@@ -146,25 +149,22 @@ class ThemeScreenTest {
     }
 
     @Test fun tapSelectsKeyboardStyle() {
+        prefs.edit(true) { putString(Settings.PREF_KEY_SHAPE, KeyboardTheme.KEY_SHAPE_MIXED) }
         open()
-        assertEquals(true, isSelected("Expressive"))
         tap("Holo")
         assertEquals(KeyboardTheme.STYLE_HOLO, prefs.getString(Settings.PREF_THEME_STYLE, null))
         assertFalse(prefs.contains(Settings.PREF_ICON_STYLE))
-        assertEquals(null, find("Square")) // key shape is only for expressive
+        // only one of both groups is selected, but the shape is not forgotten
+        assertEquals(true, isSelected("Holo"))
+        assertEquals(false, isSelected("Mixed"))
+        assertEquals(KeyboardTheme.KEY_SHAPE_MIXED, prefs.getString(Settings.PREF_KEY_SHAPE, null))
         tap("Holo White")
         assertEquals(KeyboardTheme.THEME_HOLO_WHITE, prefs.getString(Settings.PREF_THEME_COLORS, null))
-        tap("Material")
-        assertEquals(KeyboardTheme.STYLE_MATERIAL, prefs.getString(Settings.PREF_THEME_STYLE, null))
+        tap("Mixed")
+        assertEquals(KeyboardTheme.STYLE_EXPRESSIVE, prefs.getString(Settings.PREF_THEME_STYLE, null))
         assertFalse(prefs.contains(Settings.PREF_THEME_COLORS)) // holo white isn't available any more
-        tap("Expressive")
-        assertNotNull(find("Square"))
-    }
-
-    @Test fun keyShapeOnlyForExpressive() {
-        prefs.edit(true) { putString(Settings.PREF_THEME_STYLE, KeyboardTheme.STYLE_MATERIAL) }
-        open()
-        assertEquals(null, find("Square"))
+        assertEquals(true, isSelected("Mixed"))
+        assertEquals(false, isSelected("Holo"))
     }
 
     @Test fun showsUserThemes() {
