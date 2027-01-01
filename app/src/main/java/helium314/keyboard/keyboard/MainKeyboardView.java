@@ -35,6 +35,7 @@ import helium314.keyboard.compat.ConfigurationCompatKt;
 import helium314.keyboard.keyboard.internal.DrawingPreviewPlacerView;
 import helium314.keyboard.keyboard.internal.DrawingProxy;
 import helium314.keyboard.keyboard.internal.ExpressiveGesturePreview;
+import helium314.keyboard.keyboard.internal.ExpressiveGestureTrail;
 import helium314.keyboard.keyboard.internal.GestureFloatingTextDrawingPreview;
 import helium314.keyboard.keyboard.internal.GestureTrailsDrawingPreview;
 import helium314.keyboard.keyboard.internal.KeyDrawParams;
@@ -206,7 +207,9 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
                 : new GestureFloatingTextDrawingPreview(mainKeyboardViewAttr);
         mGestureFloatingTextDrawingPreview.setDrawingView(drawingPreviewPlacerView);
 
-        mGestureTrailsDrawingPreview = new GestureTrailsDrawingPreview(mainKeyboardViewAttr);
+        mGestureTrailsDrawingPreview = ExpressivePopup.isExpressive()
+                ? new ExpressiveGestureTrail(this, mainKeyboardViewAttr)
+                : new GestureTrailsDrawingPreview(mainKeyboardViewAttr);
         mGestureTrailsDrawingPreview.setDrawingView(drawingPreviewPlacerView);
 
         mSlidingKeyInputDrawingPreview = new SlidingKeyInputDrawingPreview(mainKeyboardViewAttr);

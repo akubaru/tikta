@@ -502,6 +502,11 @@ public final class PointerTracker implements PointerTrackerQueue.Element,
         CoordinateUtils.set(outCoords, mLastX, mLastY);
     }
 
+    /** whether this finger is on the screen and used for gesture typing */
+    public boolean isGliding() {
+        return sInGesture && mIsDetectingGesture;
+    }
+
     public long getDownTime() {
         return mDownTime;
     }
