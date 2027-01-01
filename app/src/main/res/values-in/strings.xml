@@ -228,7 +228,7 @@
     <string name="dictionary_file_wrong_script">Kesalahan: skrip tidak kompatibel dengan papan ketik ini</string>
     <string name="dictionary_load_error">Gagal memuat file kamus</string>
     <string name="user_dict_add_word_button">Tambahkan kata</string>
-    <string name="theme_style">Gaya</string>
+    <string name="theme_style">Gaya keyboard</string>
     <string name="style_name_Rounded" tools:keep="@string/style_name_Rounded">Bulat</string>
     <string name="theme_colors_night">Warna (mode malam)</string>
     <string name="theme_navbar">Bilah navigasi warna</string>
@@ -586,6 +586,7 @@
     <string name="theme_edit">Ubah “%s”</string>
     <string name="theme_manage">Warna buatan sendiri</string>
     <string name="theme_manage_summary">Buat, impor, ubah, atau hapus</string>
+    <string name="theme_more">Opsi lain</string>
     <string name="theme_icons">Ikon</string>
     <string name="theme_background">Latar belakang</string>
 </resources>

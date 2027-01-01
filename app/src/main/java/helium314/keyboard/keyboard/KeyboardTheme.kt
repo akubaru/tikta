@@ -14,6 +14,7 @@ import android.util.TypedValue
 import android.view.ContextThemeWrapper
 import androidx.core.content.ContextCompat
 import androidx.core.content.edit
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.AllColors
 import helium314.keyboard.latin.common.ColorType
@@ -174,10 +175,23 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         }
 
         /** colors of a theme that is not necessarily in use, with the current style and without background image */
-        fun getPreviewColors(themeName: String, context: Context, isNight: Boolean): Colors {
-            val prefs = context.prefs()
-            val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
-            return getThemeColors(themeName, style, context, prefs, isNight, null)
+        fun getPreviewColors(
+            themeName: String, context: Context, isNight: Boolean,
+            style: String = context.prefs().getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
+        ): Colors = getThemeColors(themeName, style, context, context.prefs(), isNight, null)
+
+        fun setThemeStyle(prefs: SharedPreferences, style: String) {
+            prefs.edit {
+                putString(Settings.PREF_THEME_STYLE, style)
+                if (style != STYLE_HOLO) { // these colors are only available for holo style
+                    if (prefs.getString(Settings.PREF_THEME_COLORS, Defaults.PREF_THEME_COLORS) == THEME_HOLO_WHITE)
+                        remove(Settings.PREF_THEME_COLORS)
+                    if (prefs.getString(Settings.PREF_THEME_COLORS_NIGHT, Defaults.PREF_THEME_COLORS_NIGHT) == THEME_HOLO_WHITE)
+                        remove(Settings.PREF_THEME_COLORS_NIGHT)
+                }
+            }
+            KeyboardIconsSet.needsReload = true // only relevant for Settings.PREF_CUSTOM_ICON_NAMES
+            KeyboardSwitcher.getInstance().setThemeNeedsReload()
         }
 
         private fun getThemeColors(

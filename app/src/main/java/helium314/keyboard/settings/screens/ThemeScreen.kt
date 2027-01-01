@@ -77,6 +77,8 @@ import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
+import helium314.keyboard.latin.common.ColorType
+import helium314.keyboard.latin.common.Colors
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.NextScreenIcon
@@ -103,6 +105,8 @@ import helium314.keyboard.settings.preferences.SettingsGroup
 import helium314.keyboard.settings.preferences.SettingsItem
 import helium314.keyboard.settings.preferences.ThemePreview
 import helium314.keyboard.settings.preferences.TryKeyboardField
+import helium314.keyboard.settings.preferences.previewBackground
+import helium314.keyboard.settings.preferences.previewColor
 import java.util.Locale
 
 /** Everything about the look of the keyboard. Colors and key shape are selected by tapping on pictures. */
@@ -181,12 +185,19 @@ fun ThemeScreen(
                 }
             }
 
+            PreviewGrid(stringResource(R.string.theme_style), 80, KeyboardTheme.STYLES.toList(), style, {
+                KeyboardTheme.setThemeStyle(prefs, it)
+            }, { it.getStringResourceOrName("style_name_", ctx) }) {
+                val colors = remember(changes, selected, isNight) { KeyboardTheme.getPreviewColors(selected, colorContext, isNight, it) }
+                KeyShapePreview(KeyCorners.of(it, KeyboardTheme.KEY_SHAPE_ROUND), colors)
+            }
+
             if (style == KeyboardTheme.STYLE_EXPRESSIVE)
                 PreviewGrid(stringResource(R.string.key_shape), 80, KEY_SHAPES.keys.toList(), shape, {
                     prefs.edit { putString(Settings.PREF_KEY_SHAPE, it) }
                     KeyboardSwitcher.getInstance().setThemeNeedsReload()
                 }, { ctx.getString(KEY_SHAPES[it]!!) }) {
-                    KeyShapePreview(KeyCorners.of(style, it))
+                    KeyShapePreview(KeyCorners.of(style, it), selectedColors)
                 }
 
             val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))!!
@@ -218,8 +229,7 @@ private val KEY_SHAPES = linkedMapOf(
 
 /** the settings below the pictures */
 internal fun themeSettings(style: String): List<Any?> = listOf(
-    R.string.theme_style,
-    Settings.PREF_THEME_STYLE,
+    R.string.theme_more,
     Settings.PREF_THEME_KEY_BORDERS,
     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && style == KeyboardTheme.STYLE_EXPRESSIVE)
         Settings.PREF_CONTRAST_FUNCTIONAL_KEYS else null,
@@ -393,9 +403,8 @@ private fun PreviewCard(name: String, selected: Boolean, onClick: () -> Unit, mo
 
 /** two letter keys above space bar and enter */
 @Composable
-private fun KeyShapePreview(corners: KeyCorners) {
-    val colors = MaterialTheme.colorScheme
-    Box(Modifier.fillMaxWidth().aspectRatio(1.3f).background(colors.surfaceContainerHigh).padding(10.dp)) {
+private fun KeyShapePreview(corners: KeyCorners, colors: Colors) {
+    Box(Modifier.fillMaxWidth().aspectRatio(1.3f).background(previewBackground(colors)).padding(10.dp)) {
         Canvas(Modifier.fillMaxSize()) {
             val gap = size.width * 0.07f
             val height = (size.height - gap) / 2
@@ -403,9 +412,9 @@ private fun KeyShapePreview(corners: KeyCorners) {
                 color, Offset(x, y), Size(width, height), CornerRadius(minOf(corner * height, width / 2, height / 2))
             )
             val width = (size.width - 2 * gap) / 3
-            for (i in 0..2) key(i * (width + gap), 0f, width, corners.normal, colors.surfaceBright)
-            key(0f, height + gap, 2 * width + gap, corners.functional, colors.secondaryContainer)
-            key(2 * (width + gap), height + gap, width, corners.accented, colors.primary)
+            for (i in 0..2) key(i * (width + gap), 0f, width, corners.normal, previewColor(colors, ColorType.KEY_BACKGROUND))
+            key(0f, height + gap, 2 * width + gap, corners.functional, previewColor(colors, ColorType.FUNCTIONAL_KEY_BACKGROUND))
+            key(2 * (width + gap), height + gap, width, corners.accented, previewColor(colors, ColorType.ACTION_KEY_BACKGROUND))
         }
     }
 }

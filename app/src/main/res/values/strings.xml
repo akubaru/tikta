@@ -725,7 +725,7 @@ New dictionary:
     <!-- User dictionary settings. Text button to add a word -->
     <string name="user_dict_add_word_button">Add a word</string>
     <!-- Option for choosing theme style -->
-    <string name="theme_style">Style</string>
+    <string name="theme_style">Keyboard style</string>
     <!-- Option for choosing icon style (same options as theme_style) -->
     <string name="icon_style">Icon style</string>
     <!-- Style name for Rounded style -->
@@ -1434,6 +1434,7 @@ New dictionary:
     <string name="theme_edit">Edit “%s”</string>
     <string name="theme_manage">Your own colors</string>
     <string name="theme_manage_summary">Create, import, edit or delete</string>
+    <string name="theme_more">More options</string>
     <string name="theme_icons">Icons</string>
     <string name="theme_background">Background</string>
 </resources>

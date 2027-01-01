@@ -9,11 +9,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
@@ -34,11 +36,11 @@ import kotlin.math.max
 import kotlin.math.min
 
 /** Corner radius of keys, relative to their height. */
-class KeyCorners(val normal: Float, val functional: Float, val accented: Float) {
+class KeyCorners(val normal: Float, val functional: Float, val accented: Float, val spaceBar: Float = functional) {
     companion object {
         /** roughly the same as in the keyboard, see themes-expressive.xml */
         fun of(style: String, shape: String) = when {
-            style == KeyboardTheme.STYLE_ROUNDED -> KeyCorners(0.5f, 0.5f, 0.5f)
+            style == KeyboardTheme.STYLE_ROUNDED -> KeyCorners(0.22f, 0.5f, 0.5f, 0.15f)
             style != KeyboardTheme.STYLE_EXPRESSIVE -> KeyCorners(0.08f, 0.08f, 0.08f)
             shape == KeyboardTheme.KEY_SHAPE_SOFT -> KeyCorners(0.18f, 0.18f, 0.18f)
             shape == KeyboardTheme.KEY_SHAPE_SQUARE -> KeyCorners(0.05f, 0.05f, 0.05f)
@@ -46,6 +48,24 @@ class KeyCorners(val normal: Float, val functional: Float, val accented: Float) 
             else -> KeyCorners(0.32f, 0.5f, 0.5f)
         }
     }
+}
+
+/** Color as it appears in the keyboard. The keys in holo style are translucent or gray, so they change the color. */
+fun previewColor(colors: Colors, type: ColorType): Color {
+    val color = Color(colors.get(type))
+    if (colors.themeStyle != KeyboardTheme.STYLE_HOLO) return color
+    return when (type) {
+        ColorType.KEY_BACKGROUND, ColorType.SPACE_BAR_BACKGROUND -> color.copy(alpha = color.alpha * 0.35f)
+        ColorType.FUNCTIONAL_KEY_BACKGROUND, ColorType.ACTION_KEY_BACKGROUND -> lerp(color, Color.Black, 0.5f).copy(alpha = color.alpha)
+        ColorType.ACTION_KEY_ICON -> Color(colors.get(ColorType.KEY_TEXT))
+        else -> color
+    }
+}
+
+fun previewBackground(colors: Colors): Brush {
+    val color = previewColor(colors, ColorType.MAIN_BACKGROUND)
+    val isHolo = colors.themeStyle == KeyboardTheme.STYLE_HOLO
+    return Brush.verticalGradient(listOf(color, if (isHolo) lerp(color, Color.Black, 0.25f) else color))
 }
 
 /** A simple picture of a keyboard with the given [colors]. Labels should only be used if it's large enough. */
@@ -60,9 +80,9 @@ fun ThemePreview(
 ) {
     val measurer = rememberTextMeasurer()
     val tools = painterResource(R.drawable.ic_settings_toolbar)
-    fun color(type: ColorType) = Color(colors.get(type))
+    fun color(type: ColorType) = previewColor(colors, type)
     Canvas(modifier) {
-        drawRect(color(ColorType.MAIN_BACKGROUND))
+        drawRect(previewBackground(colors))
         if (backgroundImage != null) drawBackgroundImage(backgroundImage)
 
         val padding = size.width * if (showLabels) 0.018f else 0.05f
@@ -120,7 +140,7 @@ fun ThemePreview(
         key(2, 8.5f, 1.5f, functionalType, corners.functional, icon = icons.delete, foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 0f, 1.5f, functionalType, corners.functional, "?123", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 1.5f, 1f, functionalType, corners.functional, ",", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
-        key(3, 2.5f, 5f, ColorType.SPACE_BAR_BACKGROUND, corners.functional)
+        key(3, 2.5f, 5f, ColorType.SPACE_BAR_BACKGROUND, corners.spaceBar)
         key(3, 7.5f, 1f, functionalType, corners.functional, ".", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 8.5f, 1.5f, ColorType.ACTION_KEY_BACKGROUND, corners.accented, icon = icons.enter, foreground = ColorType.ACTION_KEY_ICON)
     }

@@ -85,19 +85,20 @@ class ThemeScreenTest {
         return roots(activity.window.decorView).flatMap { all(it.semanticsOwner.rootSemanticsNode) }
     }
 
-    private fun find(text: String) = nodes().firstOrNull { node ->
+    private fun find(text: String, last: Boolean = false) = nodes().run { if (last) reversed() else this }.firstOrNull { node ->
         node.config.getOrNull(SemanticsActions.OnClick) != null
                 && node.config.getOrNull(SemanticsProperties.Text)?.any { it.text == text } == true
     }
 
-    private fun tap(text: String) {
-        val node = assertNotNull(find(text), "$text not found")
+    /** some names exist for keyboard style and icon style, [last] is for the latter */
+    private fun tap(text: String, last: Boolean = false) {
+        val node = assertNotNull(find(text, last), "$text not found")
         assertTrue(node.size.height >= 48 * context.resources.displayMetrics.density, "$text is too small")
         node.config[SemanticsActions.OnClick].action!!()
         idle()
     }
 
-    private fun isSelected(text: String) = find(text)!!.config.getOrNull(SemanticsProperties.Selected)
+    private fun isSelected(text: String, last: Boolean = false) = find(text, last)!!.config.getOrNull(SemanticsProperties.Selected)
 
     @Test fun tapSelectsColors() {
         open()
@@ -136,11 +137,28 @@ class ThemeScreenTest {
 
     @Test fun tapSelectsIconStyle() {
         open()
-        assertEquals(true, isSelected("Expressive"))
-        tap("Holo")
+        assertEquals(true, isSelected("Expressive", true))
+        tap("Holo", true)
         assertEquals(KeyboardTheme.STYLE_HOLO, prefs.getString(Settings.PREF_ICON_STYLE, null))
         assertEquals(KeyboardTheme.STYLE_EXPRESSIVE, prefs.getString(Settings.PREF_THEME_STYLE, KeyboardTheme.STYLE_EXPRESSIVE))
-        assertEquals(true, isSelected("Holo"))
+        assertEquals(true, isSelected("Holo", true))
+        assertEquals(false, isSelected("Holo"))
+    }
+
+    @Test fun tapSelectsKeyboardStyle() {
+        open()
+        assertEquals(true, isSelected("Expressive"))
+        tap("Holo")
+        assertEquals(KeyboardTheme.STYLE_HOLO, prefs.getString(Settings.PREF_THEME_STYLE, null))
+        assertFalse(prefs.contains(Settings.PREF_ICON_STYLE))
+        assertEquals(null, find("Square")) // key shape is only for expressive
+        tap("Holo White")
+        assertEquals(KeyboardTheme.THEME_HOLO_WHITE, prefs.getString(Settings.PREF_THEME_COLORS, null))
+        tap("Material")
+        assertEquals(KeyboardTheme.STYLE_MATERIAL, prefs.getString(Settings.PREF_THEME_STYLE, null))
+        assertFalse(prefs.contains(Settings.PREF_THEME_COLORS)) // holo white isn't available any more
+        tap("Expressive")
+        assertNotNull(find("Square"))
     }
 
     @Test fun keyShapeOnlyForExpressive() {
@@ -217,7 +235,7 @@ class ThemeScreenTest {
         open()
         val shown = themeSettings(KeyboardTheme.STYLE_EXPRESSIVE)
         listOf(
-            Settings.PREF_THEME_STYLE, Settings.PREF_CONTRAST_FUNCTIONAL_KEYS,
+            Settings.PREF_CONTRAST_FUNCTIONAL_KEYS,
             Settings.PREF_ACCENT_SHIFTED_ICON, Settings.PREF_CUSTOM_ICON_NAMES, Settings.PREF_THEME_KEY_BORDERS,
             Settings.PREF_THEME_DAY_NIGHT, Settings.PREF_NAVBAR_COLOR,
             SettingsWithoutKey.BACKGROUND_IMAGE, SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE
@@ -226,7 +244,8 @@ class ThemeScreenTest {
             assertNotNull(SettingsActivity.settingsContainer[it], it)
         }
         // replaced by pictures, but can still be found by searching
-        listOf(Settings.PREF_THEME_COLORS, Settings.PREF_THEME_COLORS_NIGHT, Settings.PREF_KEY_SHAPE, Settings.PREF_ICON_STYLE).forEach {
+        listOf(Settings.PREF_THEME_COLORS, Settings.PREF_THEME_COLORS_NIGHT, Settings.PREF_KEY_SHAPE, Settings.PREF_ICON_STYLE,
+            Settings.PREF_THEME_STYLE).forEach {
             val setting = assertNotNull(SettingsActivity.settingsContainer[it], it)
             assertTrue(setting in SettingsActivity.settingsContainer.filter(setting.title), it)
         }
