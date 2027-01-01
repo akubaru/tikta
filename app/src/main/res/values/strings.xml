@@ -875,6 +875,7 @@ New dictionary:
 \n► Long-press a suggestion in the suggestion strip to show more suggestions, and a delete button to remove this suggestion. &lt;br&gt; &lt;br&gt;
 \n► Swipe up from a suggestion to open more suggestions, and release on the suggestion to select it. &lt;br&gt; &lt;br&gt;
 \n► Long-press an entry in the clipboard history to paste, pin or delete it. Pinned entries are kept until you unpin them. &lt;br&gt; &lt;br&gt;
+\n► Long-press an entry in the clipboard history and drag it out of the keyboard to drop it into the current app (Android 7 and above, not supported by all apps) &lt;br&gt; &lt;br&gt;
 \n► Swipe an entry in clipboard view to remove it (except when it\'s pinned) &lt;br&gt; &lt;br&gt;
 \n► Select text and press shift to switch between uppercase, lowercase and capitalize words. &lt;br&gt; &lt;br&gt;
 \n► You can add dictionaries by opening them in a file explorer: &lt;br&gt;
@@ -1417,7 +1418,8 @@ New dictionary:
     <string name="clipboard_pin">Pin</string>
     <string name="clipboard_unpin">Unpin</string>
     <string name="clipboard_delete">Delete</string>
-    <string name="clipboard_hint">Hold an item to pin or delete it</string>
+    <string name="clipboard_hint">Hold an item to pin or delete it. Keep holding and drag it to drop it into an app.</string>
+    <string name="clipboard_drop_failed">Can\'t be dropped here. Tap the item to paste it.</string>
     <string name="clipboard_empty_title">Nothing copied yet</string>
     <string name="clipboard_empty_text">Text you copy appears here. Pin what you want to keep.</string>
     <string name="clipboard_time_now">Just now</string>

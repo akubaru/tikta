@@ -53,6 +53,8 @@ class ClipboardAdapter(
             clipWithActions = null
         }
     var itemTypeFace: Typeface? = null
+    /** called with the id of the entry */
+    var onLongPress: (Long) -> Unit = {}
 
     private val style = ToolTileStyle(context)
     /** for less important text, still has enough contrast on cards and background */
@@ -104,7 +106,7 @@ class ClipboardAdapter(
         refresh()
     }
 
-    private fun showActions(id: Long?) {
+    fun showActions(id: Long?) {
         clipWithActions = id
         refresh()
     }
@@ -177,6 +179,7 @@ class ClipboardAdapter(
             view.setOnLongClickListener {
                 AudioAndHapticFeedbackManager.getInstance().performHapticFeedback(it.parent as View, HapticEvent.KEY_LONG_PRESS)
                 showActions(id)
+                id?.let { onLongPress(it) }
                 true
             }
             for (action in listOf(paste, togglePin, delete)) setTouchFeedback(action)

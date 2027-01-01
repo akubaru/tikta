@@ -571,7 +571,8 @@
     <string name="clipboard_pin">Sematkan</string>
     <string name="clipboard_unpin">Lepas sematan</string>
     <string name="clipboard_delete">Hapus</string>
-    <string name="clipboard_hint">Tahan item untuk menyematkan atau menghapusnya</string>
+    <string name="clipboard_hint">Tahan item untuk menyematkan atau menghapusnya. Tahan lalu seret untuk menaruhnya di aplikasi.</string>
+    <string name="clipboard_drop_failed">Tidak bisa ditaruh di sini. Ketuk item untuk menempelkannya.</string>
     <string name="clipboard_empty_title">Belum ada yang disalin</string>
     <string name="clipboard_empty_text">Teks yang kamu salin muncul di sini. Sematkan yang ingin disimpan.</string>
     <string name="clipboard_time_now">Baru saja</string>

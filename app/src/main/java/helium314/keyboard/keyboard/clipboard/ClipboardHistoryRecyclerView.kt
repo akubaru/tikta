@@ -3,7 +3,9 @@
 package helium314.keyboard.keyboard.clipboard
 
 import android.content.Context
+import android.os.SystemClock
 import android.util.AttributeSet
+import android.view.MotionEvent
 import android.view.View
 import androidx.recyclerview.widget.ItemTouchHelper
 import androidx.recyclerview.widget.RecyclerView
@@ -17,6 +19,7 @@ class ClipboardHistoryRecyclerView @JvmOverloads constructor(
 ) : RecyclerView(context, attrs, defStyleAttr) {
 
     var placeholderView: View? = null
+    val dragHelper = ClipDragHelper(this)
     private val clipboardAdapter get() = adapter as? ClipboardAdapter
     @Suppress("unused")
     private val touchHelper = ItemTouchHelper(object : ItemTouchHelper.SimpleCallback(0, ItemTouchHelper.LEFT or ItemTouchHelper.RIGHT) {
@@ -31,6 +34,19 @@ class ClipboardHistoryRecyclerView @JvmOverloads constructor(
             adapter.getClipId(viewHolder.bindingAdapterPosition)?.let { adapter.removeClip(it) }
         }
     }).attachToRecyclerView(this)
+
+    override fun dispatchTouchEvent(event: MotionEvent): Boolean {
+        if (!dragHelper.onTouch(event)) return super.dispatchTouchEvent(event)
+        return true
+    }
+
+    /** the system takes over when dragging starts, so views need to stop waiting for further touches */
+    fun cancelTouch() {
+        val time = SystemClock.uptimeMillis()
+        val event = MotionEvent.obtain(time, time, MotionEvent.ACTION_CANCEL, 0f, 0f, 0)
+        super.dispatchTouchEvent(event)
+        event.recycle()
+    }
 
     private val adapterDataObserver: AdapterDataObserver = object : AdapterDataObserver() {
         override fun onChanged() {

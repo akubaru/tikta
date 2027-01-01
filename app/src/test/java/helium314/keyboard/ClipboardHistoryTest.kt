@@ -1,33 +1,49 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard
 
+import android.content.ClipData
+import android.content.ClipDescription
+import android.graphics.Canvas
+import android.graphics.Point
+import android.net.Uri
+import android.os.SystemClock
+import android.view.DragEvent
+import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import android.view.inputmethod.EditorInfo
 import android.widget.TextView
 import androidx.core.content.edit
 import androidx.core.graphics.ColorUtils
+import androidx.core.graphics.createBitmap
 import androidx.core.view.isVisible
 import androidx.recyclerview.widget.RecyclerView
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.ToolTileStyle
+import helium314.keyboard.keyboard.clipboard.ClipDragHelper
 import helium314.keyboard.keyboard.clipboard.ClipboardAdapter
+import helium314.keyboard.keyboard.clipboard.ClipboardHistoryRecyclerView
+import helium314.keyboard.latin.ClipboardHistoryEntry
 import helium314.keyboard.latin.LatinIME
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.database.ClipboardDao
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.prefs
 import org.junit.runner.RunWith
+import org.mockito.Mockito.mock
+import org.mockito.Mockito.`when`
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.annotation.Config
 import org.robolectric.shadows.ShadowLooper
+import java.util.concurrent.TimeUnit
 import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertNotNull
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
@@ -169,6 +185,104 @@ class ClipboardHistoryTest {
             assertNotNull(button.contentDescription)
         }
         assertEquals(1f, card("a").findViewById<View>(R.id.clipboard_entry_actions).alpha)
+    }
+
+    private var dragged: ClipData? = null
+    private var shadow: View.DragShadowBuilder? = null
+
+    /** long press on the card, and then move the finger by [distance] up */
+    private fun drag(text: String, distance: Float, systemAccepts: Boolean = true) {
+        (list as ClipboardHistoryRecyclerView).dragHelper.startDrag = { data, builder ->
+            dragged = data
+            shadow = builder
+            systemAccepts
+        }
+        val card = card(text)
+        val x = card.x + card.width / 2
+        val y = card.y + card.height / 2
+        fun touch(action: Int, y: Float) {
+            val time = SystemClock.uptimeMillis()
+            list.dispatchTouchEvent(MotionEvent.obtain(time, time, action, x, y, 0))
+        }
+        touch(MotionEvent.ACTION_DOWN, y)
+        ShadowLooper.idleMainLooper(1000, TimeUnit.MILLISECONDS)
+        for (i in 1..10) touch(MotionEvent.ACTION_MOVE, y - distance * i / 10)
+        idle()
+        touch(MotionEvent.ACTION_UP, y - distance)
+        idle()
+    }
+
+    private fun actionsVisible(text: String) = card(text).findViewById<View>(R.id.clipboard_entry_actions).isVisible
+
+    @Test fun cardCanBeDraggedOut() {
+        dao.addClip(now - 1000, true, "pinned")
+        dao.addClip(now, false, "a")
+        open()
+        for (text in listOf("a", "pinned")) {
+            drag(text, 400f)
+            assertEquals(text, dragged!!.getItemAt(0).text)
+            assertTrue(dragged!!.description.hasMimeType(ClipDescription.MIMETYPE_TEXT_PLAIN))
+            assertFalse(actionsVisible(text))
+            val size = Point()
+            val touch = Point()
+            shadow!!.onProvideShadowMetrics(size, touch)
+            assertTrue(size.x > 0 && size.y > 0 && touch.x in 0..size.x && touch.y in 0..size.y)
+            shadow!!.onDrawShadow(Canvas(createBitmap(size.x, size.y)))
+        }
+        // nothing is removed or typed
+        assertEquals(setOf("pinned", "a"), dao.getAll().map { it.text }.toSet())
+        assertTrue(KeyboardSwitcher.getInstance().isShowingClipboardHistory)
+    }
+
+    @Test fun holdingWithoutMovingShowsActions() {
+        dao.addClip(now, false, "a")
+        open()
+        drag("a", 5f)
+        assertNull(dragged)
+        assertTrue(actionsVisible("a"))
+    }
+
+    @Test fun actionsStayIfDraggingIsNotPossible() {
+        dao.addClip(now, false, "a")
+        open()
+        drag("a", 400f, false)
+        assertTrue(actionsVisible("a"))
+        assertEquals(listOf("a"), dao.getAll().map { it.text })
+    }
+
+    @Test fun dropResultIsOnlyUsedOutsideOfKeyboard() {
+        val results = mutableListOf<Boolean>()
+        val helper = ClipDragHelper(view)
+        helper.listener = object : ClipDragHelper.Listener {
+            override fun getEntry(id: Long) = null
+            override fun onDragStarted(id: Long) {}
+            override fun onDroppedOutside(accepted: Boolean) { results.add(accepted) }
+        }
+        fun send(action: Int, accepted: Boolean = false, state: Any? = helper): Boolean {
+            val event = mock(DragEvent::class.java)
+            `when`(event.action).thenReturn(action)
+            `when`(event.result).thenReturn(accepted)
+            `when`(event.localState).thenReturn(state)
+            return helper.onDrag(event)
+        }
+        assertFalse(send(DragEvent.ACTION_DRAG_STARTED, state = null)) // from another app
+        assertTrue(send(DragEvent.ACTION_DRAG_STARTED))
+        send(DragEvent.ACTION_DRAG_ENTERED)
+        assertFalse(send(DragEvent.ACTION_DROP))
+        send(DragEvent.ACTION_DRAG_ENDED)
+        assertEquals(listOf(), results)
+        for (accepted in listOf(true, false)) {
+            send(DragEvent.ACTION_DRAG_EXITED)
+            send(DragEvent.ACTION_DRAG_ENDED, accepted)
+        }
+        assertEquals(listOf(true, false), results)
+    }
+
+    @Test fun filesAreDraggedWithTheirType() {
+        val entry = ClipboardHistoryEntry(1, now, false, null, "picture.png", listOf("image/png"))
+        val data = ClipDragHelper.createClipData(entry, Uri.parse("content://test/picture.png"))!!
+        assertTrue(data.description.hasMimeType("image/*"))
+        assertEquals("content", data.getItemAt(0).uri.scheme)
     }
 
     @Test fun age() {

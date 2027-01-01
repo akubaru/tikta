@@ -47,7 +47,7 @@ class ClipboardHistoryView @JvmOverloads constructor(
         attrs: AttributeSet?,
         defStyle: Int = R.attr.clipboardHistoryViewStyle
 ) : LinearLayout(context, attrs, defStyle), View.OnClickListener,
-    ClipboardDao.Listener, OnKeyEventListener,
+    ClipboardDao.Listener, OnKeyEventListener, ClipDragHelper.Listener,
     View.OnLongClickListener, SharedPreferences.OnSharedPreferenceChangeListener {
 
     private val clipboardLayoutParams = ClipboardLayoutParams(context)
@@ -92,6 +92,8 @@ class ClipboardHistoryView @JvmOverloads constructor(
             persistentDrawingCache = PERSISTENT_NO_CACHE
             clipboardLayoutParams.setListProperties(this)
             placeholderView = this@ClipboardHistoryView.placeholderView
+            clipboardAdapter.onLongPress = dragHelper::onLongPress
+            dragHelper.listener = this@ClipboardHistoryView
         }
         val clipboardStrip = KeyboardSwitcher.getInstance().clipboardStrip
         val strip = clipboardStrip.rootView
@@ -225,6 +227,21 @@ class ClipboardHistoryView @JvmOverloads constructor(
         else keyboardActionListener.onTextInput(clipContent?.text)
         keyboardActionListener.onReleaseKey(KeyCode.NOT_SPECIFIED, false)
         if (Settings.getValues().mAlphaAfterClipHistoryEntry)
+            keyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
+    }
+
+    override fun getEntry(id: Long) = clipboardHistoryManager.getHistoryEntryContent(id)
+
+    override fun onDragStarted(id: Long) {
+        AudioAndHapticFeedbackManager.getInstance().performHapticFeedback(this, HapticEvent.KEY_LONG_PRESS)
+        clipboardRecyclerView.cancelTouch()
+        clipboardAdapter.showActions(null)
+    }
+
+    override fun onDroppedOutside(accepted: Boolean) {
+        if (!accepted)
+            KeyboardSwitcher.getInstance().showToast(context.getString(R.string.clipboard_drop_failed), true)
+        else if (Settings.getValues().mAlphaAfterClipHistoryEntry && isShown)
             keyboardActionListener.onCodeInput(KeyCode.ALPHA, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
     }
 
