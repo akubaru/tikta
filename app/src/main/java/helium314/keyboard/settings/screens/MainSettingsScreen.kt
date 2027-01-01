@@ -48,6 +48,7 @@ fun MainSettingsScreen(
     onClickGestureTyping: () -> Unit,
     onClickDataGathering: () -> Unit,
     onClickAdvanced: () -> Unit,
+    onClickTheme: () -> Unit,
     onClickAppearance: () -> Unit,
     onClickLanguage: () -> Unit,
     onClickLayouts: () -> Unit,
@@ -87,7 +88,8 @@ fun MainSettingsScreen(
                     { Screen(R.string.dictionary_settings_category, R.drawable.ic_dictionary, onClick = onClickDictionaries) },
                 ))
                 MenuGroup(R.string.settings_group_look, IconAccent.TERTIARY, listOf(
-                    { Screen(R.string.settings_screen_appearance, R.drawable.ic_settings_appearance, onClick = onClickAppearance) },
+                    { Screen(R.string.settings_screen_theme, R.drawable.ic_settings_appearance, onClick = onClickTheme) },
+                    { Screen(R.string.settings_screen_size_font, R.drawable.ic_settings_size, onClick = onClickAppearance) },
                     { Screen(R.string.settings_screen_toolbar, R.drawable.ic_settings_toolbar, onClick = onClickToolbar) },
                     { Screen(R.string.settings_screen_secondary_layouts, R.drawable.ic_settings_layout, onClick = onClickLayouts) },
                 ))
@@ -117,7 +119,7 @@ private fun PreviewScreen() {
     initPreview(LocalContext.current)
     Theme(previewDark) {
         Surface {
-            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
+            MainSettingsScreen({}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {}, {})
         }
     }
 }

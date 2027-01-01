@@ -1427,4 +1427,13 @@ New dictionary:
     <string name="clipboard_time_hours">%d hr ago</string>
     <string name="clipboard_time_days">%d d ago</string>
     <string name="portrait">Portrait</string>
+    <!-- theme screen -->
+    <string name="settings_screen_size_font">Size and font</string>
+    <string name="theme_when_light">Light mode</string>
+    <string name="theme_when_dark">Dark mode</string>
+    <string name="theme_edit">Edit “%s”</string>
+    <string name="theme_manage">Your own colors</string>
+    <string name="theme_manage_summary">Create, import, edit or delete</string>
+    <string name="theme_icons">Icons</string>
+    <string name="theme_background">Background</string>
 </resources>

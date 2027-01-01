@@ -72,7 +72,8 @@ fun ColorThemePickerDialog(
     onDismissRequest: () -> Unit,
     setting: Setting,
     isNight: Boolean,
-    default: String
+    default: String,
+    onlyUserThemes: Boolean = false
 ) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
@@ -95,7 +96,7 @@ fun ColorThemePickerDialog(
     if (selectedColor !in defaultColors)
         userColors.add(selectedColor) // there are cases where we have no settings for a user theme
 
-    val colors = listOf("") + userColors + defaultColors
+    val colors = listOf("") + userColors + (if (onlyUserThemes) emptyList() else defaultColors)
     val state = rememberLazyListState()
     LaunchedEffect(selectedColor) {
         val index = colors.indexOf(selectedColor)
@@ -110,7 +111,7 @@ fun ColorThemePickerDialog(
         confirmButtonText = null,
         neutralButtonText = stringResource(R.string.load),
         onNeutral = { showLoadDialog = true },
-        title = { Text(setting.title) },
+        title = { Text(if (onlyUserThemes) stringResource(R.string.theme_manage) else setting.title) },
         content = {
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge

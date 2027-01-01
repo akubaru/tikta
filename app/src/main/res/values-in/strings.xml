@@ -580,4 +580,12 @@
     <string name="clipboard_time_hours">%d jam lalu</string>
     <string name="clipboard_time_days">%d hari lalu</string>
     <string name="portrait">Potret</string>
+    <string name="settings_screen_size_font">Ukuran dan huruf</string>
+    <string name="theme_when_light">Mode terang</string>
+    <string name="theme_when_dark">Mode gelap</string>
+    <string name="theme_edit">Ubah “%s”</string>
+    <string name="theme_manage">Warna buatan sendiri</string>
+    <string name="theme_manage_summary">Buat, impor, ubah, atau hapus</string>
+    <string name="theme_icons">Ikon</string>
+    <string name="theme_background">Latar belakang</string>
 </resources>

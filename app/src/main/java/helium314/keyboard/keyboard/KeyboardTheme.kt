@@ -174,16 +174,25 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return getThemeColors(themeName!!, themeStyle!!, context, prefs, isNight)
         }
 
-        private fun getThemeColors(themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean): Colors {
+        /** colors of a theme that is not necessarily in use, with the current style and without background image */
+        fun getPreviewColors(themeName: String, context: Context, isNight: Boolean): Colors {
+            val prefs = context.prefs()
+            val style = prefs.getString(Settings.PREF_THEME_STYLE, Defaults.PREF_THEME_STYLE)!!
+            return getThemeColors(themeName, style, context, prefs, isNight, null)
+        }
+
+        private fun getThemeColors(
+            themeName: String, themeStyle: String, context: Context, prefs: SharedPreferences, isNight: Boolean,
+            backgroundImage: Drawable? = Settings.readUserBackgroundImage(context, isNight)
+        ): Colors {
             val hasBorders = prefs.getBoolean(Settings.PREF_THEME_KEY_BORDERS, Defaults.PREF_THEME_KEY_BORDERS)
-            val backgroundImage = Settings.readUserBackgroundImage(context, isNight)
             return when (themeName) {
                 THEME_DYNAMIC -> {
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && themeStyle == STYLE_EXPRESSIVE)
                         ExpressiveColors(context, hasBorders, backgroundImage,
                             prefs.getBoolean(Settings.PREF_CONTRAST_FUNCTIONAL_KEYS, Defaults.PREF_CONTRAST_FUNCTIONAL_KEYS))
                     else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) DynamicColors(context, themeStyle, hasBorders, backgroundImage)
-                    else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight)
+                    else getThemeColors(THEME_LIGHT, themeStyle, context, prefs, isNight, backgroundImage)
                 }
                 THEME_LIGHT -> DefaultColors(
                     themeStyle,
@@ -451,7 +460,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         }
 
         fun getUnusedThemeName(initialName: String, prefs: SharedPreferences): String {
-            val existingNames = getExistingThemeNames(prefs)
+            val existingNames = getUserThemeNames(prefs)
             if (initialName !in existingNames) return initialName
             var i = 1
             while ("$initialName$i" in existingNames)
@@ -459,7 +468,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             return "$initialName$i"
         }
 
-        private fun getExistingThemeNames(prefs: SharedPreferences) =
+        fun getUserThemeNames(prefs: SharedPreferences) =
             prefs.all.keys.mapNotNull {
                 when {
                     it.startsWith(Settings.PREF_USER_COLORS_PREFIX) -> it.substringAfter(Settings.PREF_USER_COLORS_PREFIX)
@@ -473,7 +482,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
         fun renameUserColors(from: String, to: String, prefs: SharedPreferences): Boolean {
             if (to.isBlank()) return false // don't want that
             if (to == from) return true // nothing to do
-            val existingNames = getExistingThemeNames(prefs)
+            val existingNames = getUserThemeNames(prefs)
             if (to in existingNames) return false
             // all good, now rename
             prefs.edit {
