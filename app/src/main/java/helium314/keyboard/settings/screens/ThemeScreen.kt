@@ -2,7 +2,9 @@
 package helium314.keyboard.settings.screens
 
 import android.os.Build
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
@@ -23,14 +25,17 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
@@ -40,9 +45,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.SegmentedButton
-import androidx.compose.material3.SegmentedButtonDefaults
-import androidx.compose.material3.SingleChoiceSegmentedButtonRow
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -61,6 +63,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
@@ -88,9 +92,11 @@ import helium314.keyboard.settings.SettingsWithoutKey
 import helium314.keyboard.settings.dialogs.ColorThemePickerDialog
 import helium314.keyboard.settings.groupSettings
 import helium314.keyboard.settings.initPreview
+import helium314.keyboard.settings.isWideScreen
 import helium314.keyboard.settings.preferences.KeyCorners
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.PreferenceCategory
+import helium314.keyboard.settings.preferences.PreviewIcons
 import helium314.keyboard.settings.preferences.SettingsGroup
 import helium314.keyboard.settings.preferences.SettingsItem
 import helium314.keyboard.settings.preferences.ThemePreview
@@ -120,29 +126,32 @@ fun ThemeScreen(
     // without separate colors for night, dynamic colors still follow the system
     val colorContext = remember(isNight, separateNight) { if (separateNight) Settings.getDayNightContext(ctx, isNight) else ctx }
 
+    val selectedColors = remember(changes, selected, isNight) { KeyboardTheme.getPreviewColors(selected, colorContext, isNight) }
+    val image = remember(changes, isNight) { Settings.readUserBackgroundImage(ctx, isNight) }
+    val icons = remember(changes) { PreviewIcons(ctx) }
+    val preview = @Composable { modifier: Modifier ->
+        Crossfade(selectedColors, modifier.testTag("preview")) {
+            ThemePreview(it, corners, Modifier.fillMaxWidth().aspectRatio(1.6f).clip(RoundedCornerShape(16.dp)), true, image, icons)
+        }
+    }
+    val themeName = @Composable {
+        Text(selected.getStringResourceOrName("theme_name_", ctx), style = MaterialTheme.typography.titleMedium,
+            maxLines = 1, overflow = TextOverflow.Ellipsis)
+    }
+
     SearchSettingsScreen(
         onClickBack = onClickBack,
         title = stringResource(R.string.settings_screen_theme),
-        settings = emptyList(),
-        header = { TryKeyboardField() }
+        settings = emptyList()
     ) {
-        ScrollingContent {
-            val selectedColors = remember(changes, selected, isNight) { KeyboardTheme.getPreviewColors(selected, colorContext, isNight) }
-            val image = remember(changes, isNight) { Settings.readUserBackgroundImage(ctx, isNight) }
-            Crossfade(selectedColors, Modifier.align(Alignment.CenterHorizontally)) {
-                ThemePreview(it, corners, Modifier
-                    .padding(horizontal = 16.dp)
-                    .widthIn(max = 480.dp)
-                    .fillMaxWidth()
-                    .aspectRatio(1.6f)
-                    .clip(RoundedCornerShape(28.dp)), true, image)
-            }
-            Spacer(Modifier.height(16.dp))
-            if (separateNight) {
-                DayNightButtons(nightSelected) { nightSelected = it }
-                Spacer(Modifier.height(12.dp))
-            }
-
+        PinnedPreview(
+            // the actual keyboard shows the same, and there isn't enough space for both
+            keyboardShowsSame = nightSelected == systemNight || !separateNight,
+            preview = preview,
+            name = themeName,
+            modeButtons = if (separateNight) { { vertical -> DayNightButtons(nightSelected, vertical) { nightSelected = it } } } else null
+        ) {
+            TryKeyboardField()
             val userThemes = KeyboardTheme.getUserThemeNames(prefs)
             val defaultThemes = KeyboardTheme.getAvailableDefaultColors(prefs, isNight)
             if (selected !in defaultThemes) userThemes.add(selected) // there may be no settings for a user theme
@@ -152,7 +161,7 @@ fun ThemeScreen(
                 KeyboardSwitcher.getInstance().setThemeNeedsReload()
             }, { it.getStringResourceOrName("theme_name_", ctx) }) { theme ->
                 val colors = remember(changes, theme, isNight) { KeyboardTheme.getPreviewColors(theme, colorContext, isNight) }
-                ThemePreview(colors, corners, Modifier.fillMaxWidth().aspectRatio(1.45f))
+                ThemePreview(colors, corners, Modifier.fillMaxWidth().aspectRatio(1.45f), icons = icons)
             }
             SettingsGroup {
                 if (selected in userThemes)
@@ -214,6 +223,51 @@ internal fun themeSettings(style: String): List<Any?> = listOf(
     SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE,
 )
 
+/** Shows the [preview] in a place where it stays visible while scrolling through the [content]. */
+@Composable
+private fun PinnedPreview(
+    keyboardShowsSame: Boolean,
+    preview: @Composable (Modifier) -> Unit,
+    name: @Composable () -> Unit,
+    modeButtons: @Composable ((vertical: Boolean) -> Unit)?,
+    content: @Composable ColumnScope.() -> Unit
+) {
+    if (isWideScreen()) {
+        // not enough height for showing it above
+        Row {
+            Column(Modifier.weight(0.38f).padding(start = 16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                preview(Modifier)
+                if (modeButtons != null) modeButtons(false)
+                else name()
+            }
+            Box(Modifier.weight(0.62f)) { ScrollingContent(content) }
+        }
+        return
+    }
+    // isImeVisible is not reliable when opening the screen
+    val isKeyboardShown = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    Column {
+        AnimatedContent(isKeyboardShown && keyboardShowsSame) { hidePreview ->
+            if (hidePreview) {
+                if (modeButtons != null)
+                    Box(Modifier.padding(horizontal = 16.dp).padding(bottom = 8.dp)) { modeButtons(false) }
+            } else Row(
+                Modifier.padding(horizontal = 16.dp).padding(bottom = 12.dp).height(PREVIEW_HEIGHT),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
+            ) {
+                preview(Modifier.width(PREVIEW_HEIGHT * 1.6f))
+                Column(Modifier.weight(1f).fillMaxHeight(), verticalArrangement = Arrangement.SpaceBetween) {
+                    name()
+                    modeButtons?.invoke(true)
+                }
+            }
+        }
+        ScrollingContent(content)
+    }
+}
+
+private val PREVIEW_HEIGHT = 132.dp
+
 @Composable
 private fun ScrollingContent(content: @Composable ColumnScope.() -> Unit) {
     Scaffold(
@@ -225,17 +279,37 @@ private fun ScrollingContent(content: @Composable ColumnScope.() -> Unit) {
 }
 
 @Composable
-private fun DayNightButtons(night: Boolean, onSelect: (Boolean) -> Unit) {
-    SingleChoiceSegmentedButtonRow(Modifier.padding(horizontal = 16.dp).fillMaxWidth()) {
-        listOf(R.string.theme_when_light, R.string.theme_when_dark).forEachIndexed { i, text ->
-            SegmentedButton(
-                selected = night == (i == 1),
-                onClick = { onSelect(i == 1) },
-                shape = SegmentedButtonDefaults.itemShape(i, 2),
-                colors = SegmentedButtonDefaults.colors(inactiveContainerColor = MaterialTheme.colorScheme.surfaceBright)
-            ) { Text(stringResource(text)) }
+private fun DayNightButtons(night: Boolean, vertical: Boolean, onSelect: (Boolean) -> Unit) {
+    val button = @Composable { isNight: Boolean, modifier: Modifier ->
+        val selected = night == isNight
+        val colors = MaterialTheme.colorScheme
+        val background by animateColorAsState(if (selected) colors.primary else colors.surfaceBright)
+        val corner by animateDpAsState(if (selected) 20.dp else 8.dp)
+        Box(
+            modifier.fillMaxWidth().heightIn(min = 48.dp).selectable(selected, role = Role.RadioButton) { onSelect(isNight) },
+            contentAlignment = Alignment.Center
+        ) {
+            Text(
+                stringResource(if (isNight) R.string.theme_when_dark else R.string.theme_when_light),
+                Modifier.fillMaxWidth().background(background, RoundedCornerShape(corner)).padding(horizontal = 8.dp, vertical = 10.dp),
+                color = if (selected) colors.onPrimary else colors.onSurface,
+                style = MaterialTheme.typography.labelLarge,
+                textAlign = TextAlign.Center,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
         }
     }
+    if (vertical)
+        Column(Modifier.selectableGroup()) {
+            button(false, Modifier)
+            button(true, Modifier)
+        }
+    else
+        Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+            button(false, Modifier.weight(1f))
+            button(true, Modifier.weight(1f))
+        }
 }
 
 /** Pictures with a name, in columns that are at least [minWidth] dp wide if there is enough space for three of them. */

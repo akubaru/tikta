@@ -2,6 +2,8 @@
 package helium314.keyboard
 
 import android.app.Application
+import android.graphics.Bitmap
+import android.graphics.Canvas
 import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
@@ -14,20 +16,25 @@ import androidx.compose.ui.semantics.getOrNull
 import androidx.core.content.edit
 import androidx.test.core.app.ApplicationProvider
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsWithoutKey
+import helium314.keyboard.settings.preferences.PreviewIcons
 import helium314.keyboard.settings.screens.ThemeScreen
 import helium314.keyboard.settings.screens.themeSettings
 import org.junit.runner.RunWith
 import org.robolectric.Robolectric
 import org.robolectric.RobolectricTestRunner
 import org.robolectric.Shadows.shadowOf
+import org.robolectric.android.controller.ActivityController
 import org.robolectric.annotation.Config
+import org.robolectric.annotation.GraphicsMode
 import java.time.Duration
+import kotlin.test.AfterTest
 import kotlin.test.BeforeTest
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -37,6 +44,7 @@ import kotlin.test.assertNotNull
 import kotlin.test.assertTrue
 
 @RunWith(RobolectricTestRunner::class)
+@GraphicsMode(GraphicsMode.Mode.NATIVE)
 @Config(qualifiers = "w400dp-h4000dp-notnight")
 class ThemeScreenTest {
     private val context = ApplicationProvider.getApplicationContext<Application>()
@@ -45,13 +53,26 @@ class ThemeScreenTest {
 
     @BeforeTest fun setUp() = prefs.edit(true) { clear() }
 
+    private var controller: ActivityController<SettingsActivity>? = null
+
+    @AfterTest fun tearDown() {
+        controller?.close()
+        idle()
+    }
+
     private fun open() {
-        activity = Robolectric.buildActivity(SettingsActivity::class.java).setup().get()
+        controller = Robolectric.buildActivity(SettingsActivity::class.java).setup()
+        activity = controller!!.get()
         activity.setContent { Theme { ThemeScreen { } } }
         idle()
     }
 
-    private fun idle() = repeat(20) { shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50)) }
+    private fun idle() = repeat(20) {
+        shadowOf(Looper.getMainLooper()).idleFor(Duration.ofMillis(50))
+        // positions are updated when drawing
+        val view = controller?.get()?.window?.peekDecorView()?.takeIf { it.width > 0 } ?: return@repeat
+        view.draw(Canvas(Bitmap.createBitmap(view.width, view.height, Bitmap.Config.ARGB_8888)))
+    }
 
     private fun roots(view: View): List<RootForTest> = when {
         view is RootForTest -> listOf(view)
@@ -144,6 +165,42 @@ class ThemeScreenTest {
         prefs.edit(true) { putString(Settings.PREF_THEME_COLORS, "pink") }
         val colors = KeyboardTheme.getPreviewColors("ocean", context, false)
         assertNotEquals(KeyboardTheme.getColorsForCurrentTheme(context).get(ColorType.MAIN_BACKGROUND), colors.get(ColorType.MAIN_BACKGROUND))
+    }
+
+    /** the preview must not scroll away, and must leave most of the space for the settings */
+    private fun checkPreviewStaysVisible(maxTop: Float, minWidth: Float) {
+        open()
+        val scroll = nodes().filter { it.config.getOrNull(SemanticsProperties.VerticalScrollAxisRange) != null }.maxBy { it.size.height }
+        fun isScrolling(node: SemanticsNode?): Boolean = node != null && (node.id == scroll.id || isScrolling(node.parent))
+        assertTrue(isScrolling(find("Key borders")))
+        assertTrue(isScrolling(find("Ocean")))
+        val preview = nodes().single { it.config.getOrNull(SemanticsProperties.TestTag) == "preview" }
+        assertFalse(isScrolling(preview))
+        assertFalse(isScrolling(find("Dark mode")))
+        val view = activity.window.decorView
+        assertTrue(preview.boundsInRoot.height > 0 && preview.boundsInRoot.bottom <= view.height)
+        assertFalse(preview.boundsInRoot.overlaps(scroll.boundsInRoot))
+        assertTrue(scroll.boundsInRoot.top <= maxTop * view.height, "${scroll.boundsInRoot}")
+        assertTrue(scroll.boundsInRoot.width >= minWidth * view.width, "${scroll.boundsInRoot}")
+        tap("Dark mode")
+        assertEquals(true, isSelected("Dark mode"))
+    }
+
+    @Test @Config(qualifiers = "w393dp-h851dp-notnight")
+    fun previewStaysVisible() = checkPreviewStaysVisible(0.4f, 1f)
+
+    @Test @Config(qualifiers = "w851dp-h393dp-land-notnight")
+    fun previewStaysVisibleInLandscape() = checkPreviewStaysVisible(0.25f, 0.6f)
+
+    @Test fun previewUsesSelectedIcons() {
+        fun icon() = shadowOf(PreviewIcons(context).delete).createdFromResId
+        prefs.edit(true) { putString(Settings.PREF_ICON_STYLE, KeyboardTheme.STYLE_HOLO) }
+        assertEquals(R.drawable.sym_keyboard_delete_holo, icon())
+        prefs.edit(true) { putString(Settings.PREF_ICON_STYLE, KeyboardTheme.STYLE_ROUNDED) }
+        assertEquals(R.drawable.sym_keyboard_delete_rounded, icon())
+        assertFalse(PreviewIcons(context).isShifted)
+        prefs.edit(true) { putBoolean(Settings.PREF_ACCENT_SHIFTED_ICON, true) }
+        assertTrue(PreviewIcons(context).isShifted)
     }
 
     /** these were in the appearance screen before */

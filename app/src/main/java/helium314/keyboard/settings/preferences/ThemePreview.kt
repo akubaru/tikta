@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.preferences
 
+import android.content.Context
 import android.graphics.drawable.Drawable
 import androidx.compose.foundation.Canvas
 import androidx.compose.runtime.Composable
@@ -14,15 +15,21 @@ import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.nativeCanvas
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.common.Colors
+import helium314.keyboard.latin.settings.Defaults
+import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.prefs
 import kotlin.math.max
 import kotlin.math.min
 
@@ -49,11 +56,9 @@ fun ThemePreview(
     modifier: Modifier = Modifier,
     showLabels: Boolean = false,
     backgroundImage: Drawable? = null,
+    icons: PreviewIcons = PreviewIcons(LocalContext.current),
 ) {
     val measurer = rememberTextMeasurer()
-    val shift = painterResource(R.drawable.sym_keyboard_shift_rounded)
-    val delete = painterResource(R.drawable.sym_keyboard_delete_rounded)
-    val enter = painterResource(R.drawable.sym_keyboard_return_rounded)
     val tools = painterResource(R.drawable.ic_settings_toolbar)
     fun color(type: ColorType) = Color(colors.get(type))
     Canvas(modifier) {
@@ -74,7 +79,7 @@ fun ThemePreview(
         }
 
         /** [x] and [width] are in key widths */
-        fun key(row: Int, x: Float, width: Float, type: ColorType?, corner: Float, text: String? = null, icon: Painter? = null,
+        fun key(row: Int, x: Float, width: Float, type: ColorType?, corner: Float, text: String? = null, icon: Drawable? = null,
                 foreground: ColorType = ColorType.KEY_TEXT) {
             val topLeft = Offset(padding + x * unit + gapX / 2, strip + row * rowHeight + gapY / 2)
             val keySize = Size(width * unit - gapX, keyHeight)
@@ -105,17 +110,44 @@ fun ThemePreview(
 
         val keyType = if (colors.hasKeyBorders) ColorType.KEY_BACKGROUND else null
         val functionalType = if (colors.hasKeyBorders) ColorType.FUNCTIONAL_KEY_BACKGROUND else null
-        "qwertyuiop".forEachIndexed { i, c -> key(0, i.toFloat(), 1f, keyType, corners.normal, c.toString()) }
-        "asdfghjkl".forEachIndexed { i, c -> key(1, i + 0.5f, 1f, keyType, corners.normal, c.toString()) }
-        key(2, 0f, 1.5f, functionalType, corners.functional, icon = shift, foreground = ColorType.FUNCTIONAL_KEY_TEXT)
-        "zxcvbnm".forEachIndexed { i, c -> key(2, i + 1.5f, 1f, keyType, corners.normal, c.toString()) }
-        key(2, 8.5f, 1.5f, functionalType, corners.functional, icon = delete, foreground = ColorType.FUNCTIONAL_KEY_TEXT)
+        fun letter(c: Char) = (if (icons.isShifted) c.uppercaseChar() else c).toString()
+        "qwertyuiop".forEachIndexed { i, c -> key(0, i.toFloat(), 1f, keyType, corners.normal, letter(c)) }
+        "asdfghjkl".forEachIndexed { i, c -> key(1, i + 0.5f, 1f, keyType, corners.normal, letter(c)) }
+        key(2, 0f, 1.5f, functionalType, corners.functional, icon = icons.shift,
+            // the accent color, no matter whether the keyboard already knows about the changed setting
+            foreground = if (icons.isShifted) ColorType.ACTION_KEY_BACKGROUND else ColorType.FUNCTIONAL_KEY_TEXT)
+        "zxcvbnm".forEachIndexed { i, c -> key(2, i + 1.5f, 1f, keyType, corners.normal, letter(c)) }
+        key(2, 8.5f, 1.5f, functionalType, corners.functional, icon = icons.delete, foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 0f, 1.5f, functionalType, corners.functional, "?123", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 1.5f, 1f, functionalType, corners.functional, ",", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
         key(3, 2.5f, 5f, ColorType.SPACE_BAR_BACKGROUND, corners.functional)
         key(3, 7.5f, 1f, functionalType, corners.functional, ".", foreground = ColorType.FUNCTIONAL_KEY_TEXT)
-        key(3, 8.5f, 1.5f, ColorType.ACTION_KEY_BACKGROUND, corners.accented, icon = enter, foreground = ColorType.ACTION_KEY_ICON)
+        key(3, 8.5f, 1.5f, ColorType.ACTION_KEY_BACKGROUND, corners.accented, icon = icons.enter, foreground = ColorType.ACTION_KEY_ICON)
     }
+}
+
+/** Icons as selected by the user. Letters are shown in upper case if the shift icon has a different color then. */
+class PreviewIcons(context: Context) {
+    val isShifted = context.prefs().getBoolean(Settings.PREF_ACCENT_SHIFTED_ICON, Defaults.PREF_ACCENT_SHIFTED_ICON)
+    val shift: Drawable?
+    val delete: Drawable?
+    val enter: Drawable?
+
+    init {
+        val icons = KeyboardIconsSet.instance
+        icons.loadIcons(context)
+        shift = icons.getNewDrawable(if (isShifted) KeyboardIconsSet.NAME_SHIFT_KEY_SHIFTED else KeyboardIconsSet.NAME_SHIFT_KEY, context)
+        delete = icons.getNewDrawable(KeyboardIconsSet.NAME_DELETE_KEY, context)
+        enter = icons.getNewDrawable(KeyboardIconsSet.NAME_ENTER_KEY, context)
+    }
+}
+
+private fun DrawScope.icon(drawable: Drawable, color: Color, center: Offset, iconSize: Float) = drawIntoCanvas {
+    val left = (center.x - iconSize / 2).toInt()
+    val top = (center.y - iconSize / 2).toInt()
+    drawable.setBounds(left, top, left + iconSize.toInt(), top + iconSize.toInt())
+    drawable.setTint(color.toArgb())
+    drawable.draw(it.nativeCanvas)
 }
 
 private fun DrawScope.icon(painter: Painter, color: Color, center: Offset, iconSize: Float) =
