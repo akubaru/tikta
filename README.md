@@ -2,7 +2,7 @@
 
 Tikta is an open-source, fully offline keyboard for Android. It is a fork of [HeliBoard](https://github.com/HeliBorg/HeliBoard), which is based on OpenBoard and the AOSP keyboard.
 
-Tikta does not request the internet permission, and automated release builds fail if that permission is ever added.
+Tikta does not request the internet permission, and automated release builds fail if that permission is ever added. Learned words, clipboard history and settings are also excluded from Android's cloud backup.
 
 > [!WARNING]
 > Tikta is in beta. Versions 0.x may still contain bugs, and features may change until the first stable release, 1.0.0.
@@ -14,17 +14,19 @@ Tikta does not request the internet permission, and automated release builds fai
 
 Added in Tikta:
 
-- Expressive theme with round keys that change shape while pressed. On Android 12 and newer, its colors follow the system wallpaper.
-- Built-in glide typing using an open-source engine (experimental, so far only tested with simulated input). It works offline with the installed dictionaries, no additional library is needed. Accuracy can be checked in the settings.
+- Expressive theme with animated keys, popups and dialogs. Key shape, icons and animations can be changed with a live preview, and on Android 12 and newer the colors follow the system wallpaper.
+- Built-in glide typing using an open-source engine (experimental). It works offline with the installed dictionaries, no additional library is needed. Accuracy can be checked in the settings.
 - Toolbar that shows tools while you are not typing and suggestions once you start, with a panel for more tools
-- Resize the keyboard by dragging a frame, also in one-handed mode
+- Resize the keyboard by dragging a frame, also in one-handed, floating and split mode
+- Emoji search directly on the emoji page (needs an emoji dictionary)
+- Clipboard history with cards that can be pinned, or dragged into other apps. Content marked as sensitive, such as passwords copied from a password manager, is not stored.
+- Tools shown when holding the comma and enter keys can be chosen
 - Encrypted backups of settings and data, which can only be opened with your key file
 
 Tikta is currently based on HeliBoard 4.2 and includes its features, such as:
 
 - Suggestions, spell check and multilingual typing
 - Customizable themes, layouts and toolbar
-- Clipboard history
 - One-handed mode, split keyboard and number pad
 - Backup and restore of settings and learned words
 

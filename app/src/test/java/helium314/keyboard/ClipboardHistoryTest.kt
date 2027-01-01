@@ -103,6 +103,21 @@ class ClipboardHistoryTest {
         idle()
     }
 
+    @Test fun sensitiveClipsAreNotStored() {
+        val manager = ime.getSystemService(android.content.ClipboardManager::class.java)
+        fun copy(text: String, sensitive: Boolean?) {
+            val clip = ClipData.newPlainText("", text)
+            if (sensitive != null)
+                clip.description.extras = android.os.PersistableBundle().apply { putBoolean(ClipDescription.EXTRA_IS_SENSITIVE, sensitive) }
+            manager.setPrimaryClip(clip)
+            idle()
+        }
+        copy("normal", null)
+        copy("password", true)
+        copy("not sensitive", false)
+        assertEquals(setOf("normal", "not sensitive"), dao.getAll().map { it.text }.toSet())
+    }
+
     @Test fun emptyHistoryShowsExplanation() {
         open()
         assertTrue(view.findViewById<View>(R.id.clipboard_empty_view).isVisible)
