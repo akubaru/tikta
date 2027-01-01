@@ -12,4 +12,5 @@
     <item name="floating_corner_view" type="id" />
     <item name="floating_dock_view" type="id" />
     <item name="floating_reset" type="id" />
+    <item type="id" name="language_picker" />
 </resources>

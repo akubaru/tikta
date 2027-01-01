@@ -606,4 +606,10 @@
     <string name="typing_animation_simple">Sederhana</string>
     <string name="emoji_search_nothing_found">Emoji tidak ditemukan</string>
     <string name="emoji_search_needs_dictionary">Pencarian butuh kamus emoji</string>
+    <!-- Shown on the first page of the setup wizard. -->
+    <string name="setup_welcome_offline">Semua yang kamu ketik tetap di HP kamu. Tikta tidak punya akses internet.</string>
+    <!-- Title of the last step of the setup wizard. -->
+    <string name="setup_step3_short">Mulai mengetik</string>
+    <!-- For screen readers: a step of the setup wizard is completed. -->
+    <string name="setup_step_done">Selesai</string>
 </resources>

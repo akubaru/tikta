@@ -1463,4 +1463,10 @@ New dictionary:
     <string name="emoji_search_nothing_found">No matching emoji</string>
     <!-- shown together with a button that opens the dictionary settings -->
     <string name="emoji_search_needs_dictionary">Search needs an emoji dictionary</string>
+    <!-- Shown on the first page of the setup wizard. -->
+    <string name="setup_welcome_offline">Everything you type stays on your phone. Tikta has no access to the internet.</string>
+    <!-- Title of the last step of the setup wizard. -->
+    <string name="setup_step3_short">Start typing</string>
+    <!-- For screen readers: a step of the setup wizard is completed. -->
+    <string name="setup_step_done">Done</string>
 </resources>
