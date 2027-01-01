@@ -7,6 +7,7 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.PorterDuff
 import android.graphics.PorterDuffColorFilter
+import android.graphics.Rect
 import android.graphics.RectF
 import android.os.SystemClock
 import android.view.View
@@ -83,6 +84,9 @@ internal class ExpressiveEmojiSearchBar private constructor(
     private val frame = Runnable { onFrame() }
     private val collapse = Runnable { show(true) }
 
+    /** shown inside of the field after growing, when the search is part of the keyboard */
+    private var content: View? = null
+
     init {
         // same as for popups, so it also fits to square keys
         val radius = context.obtainStyledAttributes(intArrayOf(R.attr.expressivePopupRadius))
@@ -105,7 +109,24 @@ internal class ExpressiveEmojiSearchBar private constructor(
         start()
         onSearch.run()
         // usually the emojis are closed for searching, and then opened again
-        postDelayed(collapse, 2000)
+        if (content == null) postDelayed(collapse, 2000)
+    }
+
+    /** keeps the field large and shows [content] in it, until the emojis are shown again or [close] is called */
+    fun open(content: View) {
+        removeCallbacks(collapse)
+        this.content = content
+        searching = true
+        expansion.target = 1f
+        start()
+    }
+
+    fun close() {
+        removeCallbacks(collapse)
+        searching = false
+        expansion.snapTo(0f)
+        entry.snapTo(1f)
+        update()
     }
 
     /** to be called when showing emojis, [opened] should be false if they were already visible */
@@ -113,7 +134,7 @@ internal class ExpressiveEmojiSearchBar private constructor(
         removeCallbacks(collapse)
         if (searching) {
             searching = false
-            expansion.snapTo(1f)
+            if (content == null) expansion.snapTo(1f) // otherwise it was always visible
             entry.snapTo(1f)
         } else if (opened) {
             expansion.snapTo(0f)
@@ -159,8 +180,17 @@ internal class ExpressiveEmojiSearchBar private constructor(
         val expanded = expansion.value.coerceIn(0f, 1f)
         tabsContainer.translationX = expanded * dp(48) + (1 - entry.value) * dp(40)
         tabsContainer.alpha = (1 - expanded * 4).coerceIn(0f, 1f) * entry.value.coerceIn(0f, 1f)
+        content?.let {
+            it.alpha = getContentAlpha()
+            it.visibility = if (searching || it.alpha > 0) VISIBLE else GONE
+            // everything must stay inside of the field while it moves
+            it.clipBounds = Rect(0, 0, (margin + getFieldWidth()).toInt(), strip.height)
+            if (it.visibility == GONE) content = null
+        }
         invalidate()
     }
+
+    private fun getContentAlpha() = ((expansion.value - 0.5f) / 0.4f).coerceIn(0f, 1f)
 
     /** current width of the field */
     fun getFieldWidth(): Float {
@@ -190,6 +220,9 @@ internal class ExpressiveEmojiSearchBar private constructor(
             val radius = min(maxRadius, fieldHeight / 2)
             drawRoundRect(rect, radius, radius, backgroundPaint)
             clipRect(rect)
+            val alpha = if (content == null) 255 else (255 * (1 - getContentAlpha() * 2).coerceAtLeast(0f)).toInt()
+            icon.alpha = alpha
+            textPaint.alpha = alpha
             val iconLeft = rect.left + padding
             icon.setBounds(iconLeft.toInt(), (centerY - iconSize / 2).toInt(), (iconLeft + iconSize).toInt(), (centerY + iconSize / 2).toInt())
             icon.draw(this)

@@ -42,6 +42,7 @@ import helium314.keyboard.event.HapticEvent;
 import helium314.keyboard.keyboard.KeyboardActionListener;
 import helium314.keyboard.keyboard.KeyboardActionListenerImpl;
 import helium314.keyboard.keyboard.KeyboardMode;
+import helium314.keyboard.keyboard.emoji.EmojiKeyboardSearch;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivity;
 import helium314.keyboard.keyboard.emoji.EmojiSearchActivityKt;
@@ -94,6 +95,7 @@ import helium314.keyboard.latin.utils.SubtypeState;
 import helium314.keyboard.latin.utils.ToolbarMode;
 import helium314.keyboard.settings.SettingsActivity;
 import helium314.keyboard.settings.SettingsActivity2;
+import helium314.keyboard.settings.SettingsDestination;
 import kotlin.Unit;
 
 import java.io.FileDescriptor;
@@ -102,6 +104,9 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.concurrent.TimeUnit;
+
+import android.window.OnBackInvokedCallback;
+import android.window.OnBackInvokedDispatcher;
 
 import androidx.annotation.NonNull;
 import androidx.annotation.Nullable;
@@ -113,7 +118,7 @@ import androidx.core.content.ContextCompat;
  */
 public class LatinIME extends InputMethodService implements
         SuggestionStripView.Listener, SuggestionStripViewAccessor,
-        DictionaryFacilitator.DictionaryInitializationListener {
+        DictionaryFacilitator.DictionaryInitializationListener, EmojiKeyboardSearch.Host {
     static final String TAG = LatinIME.class.getSimpleName();
     private static final boolean TRACE = false;
 
@@ -278,6 +283,13 @@ public class LatinIME extends InputMethodService implements
                     break;
                 case MSG_UPDATE_TAIL_BATCH_INPUT_COMPLETED:
                     final SuggestedWords suggestedWords = (SuggestedWords) msg.obj;
+                    if (latinIme.mKeyboardSwitcher.isSearchingEmojis()) {
+                        latinIme.mInputLogic.finishInput(); // nothing of this should be used for the text in the app
+                        if (!suggestedWords.isEmpty())
+                            latinIme.mKeyboardSwitcher.getEmojiSearch().appendWord(suggestedWords.getWord(0));
+                        latinIme.mKeyboardSwitcher.updateShiftState(0, null);
+                        break;
+                    }
                     latinIme.mInputLogic.onUpdateTailBatchInputCompleted(
                             latinIme.mSettings.getCurrent(),
                             suggestedWords, latinIme.mKeyboardSwitcher);
@@ -889,6 +901,7 @@ public class LatinIME extends InputMethodService implements
         SettingsValues currentSettingsValues = mSettings.getCurrent();
         boolean inputTypeChanged = !currentSettingsValues.isSameInputType(editorInfo);
         boolean isDifferentTextField = !restarting || inputTypeChanged;
+        if (isDifferentTextField) mKeyboardSwitcher.cancelEmojiSearch();
 
         // we want to reload the settings before calling updateKeyboardTheme, because updateKeyboardTheme reads SettingsValues.mToolbarMode
         if (isDifferentTextField || !currentSettingsValues.hasSameOrientation(getResources().getConfiguration())) {
@@ -1070,6 +1083,7 @@ public class LatinIME extends InputMethodService implements
         // Should do the following in onFinishInputInternal but until JB MR2 it's not called :(
         mInputLogic.finishInput();
         mKeyboardSwitcher.closeOverlays();
+        mKeyboardSwitcher.cancelEmojiSearch();
         mKeyboardActionListener.resetMetaState();
         GlideTyping.releaseLater();
     }
@@ -1226,7 +1240,8 @@ public class LatinIME extends InputMethodService implements
             return;
         }
         final int stripHeight = mKeyboardSwitcher.isShowingStripContainer() ? mKeyboardSwitcher.getStripContainer().getHeight() : 0;
-        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight;
+        final EmojiKeyboardSearch emojiSearch = mKeyboardSwitcher.getEmojiSearch();
+        int visibleTopY = inputHeight - visibleKeyboardView.getHeight() - stripHeight - (emojiSearch == null ? 0 : emojiSearch.getHeight());
         if (Settings.getValues().mIsFloatingKeyboard)
             visibleTopY = getResources().getDisplayMetrics().heightPixels;
 
@@ -1243,7 +1258,7 @@ public class LatinIME extends InputMethodService implements
             if (mSettings.getCurrent().mIsFloatingKeyboard) {
                 var xy = FloatingKeyboardUtils.readPosition(this, Integer.MAX_VALUE, Integer.MAX_VALUE);
                 touchLeft = xy.component1();
-                touchTop = xy.component2();
+                touchTop = xy.component2() - (emojiSearch == null ? 0 : emojiSearch.getFloatingShift());
                 touchRight = touchLeft + mSettings.getCurrent().mFloatingWidth;
                 touchBottom = touchTop + inputHeight;
                 if (FloatingHandleBar.isResizing(mInputView)) {
@@ -1364,11 +1379,13 @@ public class LatinIME extends InputMethodService implements
     }
 
     public int getCurrentAutoCapsState() {
+        if (mKeyboardSwitcher.isSearchingEmojis()) return 0;
         return mInputLogic.getCurrentAutoCapsState(mSettings.getCurrent());
     }
 
     @Nullable
     public RecapitalizeMode getCurrentRecapitalizeState() {
+        if (mKeyboardSwitcher.isSearchingEmojis()) return null;
         return mInputLogic.getCurrentRecapitalizeState();
     }
 
@@ -1445,6 +1462,7 @@ public class LatinIME extends InputMethodService implements
     // This method is public for testability of LatinIME, but also in the future it should
     // completely replace #onCodeInput.
     public void onEvent(@NonNull final Event event) {
+        if (mKeyboardSwitcher.isSearchingEmojis() && handleEmojiSearchEvent(event)) return;
         if (KeyCode.VOICE_INPUT == event.getKeyCode()) {
             mRichImm.switchToShortcutIme(this);
         }
@@ -1456,8 +1474,46 @@ public class LatinIME extends InputMethodService implements
         mKeyboardSwitcher.onEvent(event, getCurrentAutoCapsState(), getCurrentRecapitalizeState());
     }
 
+    /** returns true if the event should have no effect outside of the emoji search */
+    private boolean handleEmojiSearchEvent(final Event event) {
+        final EmojiKeyboardSearch search = mKeyboardSwitcher.getEmojiSearch();
+        if (search.onEvent(event)) {
+            if (mKeyboardSwitcher.isSearchingEmojis()) mKeyboardSwitcher.onEvent(event, 0, null);
+            return true;
+        }
+        switch (event.getKeyCode()) {
+            case KeyCode.SHIFT, KeyCode.CAPS_LOCK, KeyCode.ALPHA, KeyCode.SYMBOL, KeyCode.SYMBOL_ALPHA, KeyCode.NUMPAD -> {
+                mKeyboardSwitcher.onEvent(event, 0, null);
+                return true;
+            }
+            case KeyCode.EMOJI, KeyCode.EMOJI_SEARCH -> {
+                mKeyboardSwitcher.closeEmojiSearch();
+                return true;
+            }
+            case KeyCode.LANGUAGE_SWITCH, KeyCode.SYSTEM_INPUT_METHOD_PICKER, KeyCode.IME_HIDE_UI -> {
+                return false;
+            }
+            case KeyCode.SETTINGS, KeyCode.VOICE_INPUT, KeyCode.CLIPBOARD, KeyCode.DPAD, KeyCode.SPLIT_LAYOUT, KeyCode.RESIZE_KEYBOARD,
+                    KeyCode.TOGGLE_FLOATING_WINDOW, KeyCode.TOGGLE_ONE_HANDED_MODE, KeyCode.SWITCH_ONE_HANDED_MODE -> {
+                mKeyboardSwitcher.cancelEmojiSearch();
+                return false;
+            }
+            default -> {
+                return true; // everything else would change the text in the app
+            }
+        }
+    }
+
     public void onTextInput(@Nullable String rawText) {
         if (rawText == null) return;
+        if (mKeyboardSwitcher.isSearchingEmojis()) {
+            mKeyboardSwitcher.getEmojiSearch().append(rawText);
+            return;
+        }
+        insertText(rawText);
+    }
+
+    private void insertText(@NonNull String rawText) {
         // TODO: have the keyboard pass the correct key code when we need it.
         Event event = Event.createSoftwareTextEvent(rawText, KeyCode.MULTIPLE_CODE_POINTS, null);
         InputTransaction completeInputTransaction = mInputLogic.onTextInput(mSettings.getCurrent(),
@@ -1692,7 +1748,10 @@ public class LatinIME extends InputMethodService implements
             // No need to feedback while finger is dragging.
             return;
         }
-        if (repeatCount > 0) {
+        if (repeatCount > 0 && code == KeyCode.DELETE && mKeyboardSwitcher.isSearchingEmojis()) {
+            if (mKeyboardSwitcher.getEmojiSearch().getQuery().isEmpty()
+                    || repeatCount % PERIOD_FOR_AUDIO_AND_HAPTIC_FEEDBACK_IN_KEY_REPEAT == 0) return;
+        } else if (repeatCount > 0) {
             // No need to feedback when repeat delete/cursor keys will have no effect.
             switch (code) {
             case KeyCode.DELETE, KeyCode.ARROW_LEFT, KeyCode.ARROW_UP, KeyCode.WORD_LEFT, KeyCode.PAGE_UP:
@@ -1720,6 +1779,11 @@ public class LatinIME extends InputMethodService implements
     // Hooks for hardware keyboard
     @Override
     public boolean onKeyDown(final int keyCode, final KeyEvent keyEvent) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && mKeyboardSwitcher.isSearchingEmojis()) {
+            mKeyboardSwitcher.closeEmojiSearch();
+            mBackKeyHandled = true;
+            return true;
+        }
         if (mKeyboardActionListener.onKeyDown(keyCode, keyEvent))
             return true;
         return super.onKeyDown(keyCode, keyEvent);
@@ -1727,6 +1791,10 @@ public class LatinIME extends InputMethodService implements
 
     @Override
     public boolean onKeyUp(final int keyCode, final KeyEvent keyEvent) {
+        if (keyCode == KeyEvent.KEYCODE_BACK && mBackKeyHandled) {
+            mBackKeyHandled = false;
+            return true;
+        }
         if (mKeyboardActionListener.onKeyUp(keyCode, keyEvent))
             return true;
         return super.onKeyUp(keyCode, keyEvent);
@@ -1776,9 +1844,46 @@ public class LatinIME extends InputMethodService implements
     }
 
     public void launchEmojiSearch() {
+        if (mKeyboardSwitcher.startEmojiSearch()) return;
         Log.d(EmojiSearchActivityKt.TAG, "before activity launch");
         startActivity(new Intent().setClass(this, EmojiSearchActivity.class)
                           .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_MULTIPLE_TASK));
+    }
+
+    // Implementation of {@link EmojiKeyboardSearch.Host}.
+    @Override
+    public void onEmojiSelected(@NonNull final String emoji) {
+        insertText(emoji);
+    }
+
+    @Override
+    public void onSearchClosed() {
+        mKeyboardSwitcher.closeEmojiSearch();
+    }
+
+    @Override
+    public void onOpenDictionarySettings() {
+        mKeyboardSwitcher.cancelEmojiSearch();
+        requestHideSelf(0);
+        startActivity(new Intent(this, SettingsActivity2.class)
+                .putExtra(SettingsActivity.EXTRA_SCREEN, SettingsDestination.Dictionaries)
+                .setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP));
+    }
+
+    private OnBackInvokedCallback mEmojiSearchBackCallback = null;
+    private boolean mBackKeyHandled = false;
+
+    /** the back gesture should close the search instead of the keyboard */
+    public void onEmojiSearchChanged(final boolean active) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU || getWindow() == null) return;
+        if (active && mEmojiSearchBackCallback == null) {
+            mEmojiSearchBackCallback = mKeyboardSwitcher::closeEmojiSearch;
+            getWindow().getOnBackInvokedDispatcher()
+                    .registerOnBackInvokedCallback(OnBackInvokedDispatcher.PRIORITY_OVERLAY, mEmojiSearchBackCallback);
+        } else if (!active && mEmojiSearchBackCallback != null) {
+            getWindow().getOnBackInvokedDispatcher().unregisterOnBackInvokedCallback(mEmojiSearchBackCallback);
+            mEmojiSearchBackCallback = null;
+        }
     }
 
     private void onEmojiSearchDone(Intent intent) {

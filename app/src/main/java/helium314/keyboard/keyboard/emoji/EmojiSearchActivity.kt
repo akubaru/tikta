@@ -98,24 +98,13 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import helium314.keyboard.keyboard.ExpressivePopup
 import helium314.keyboard.keyboard.Key
-import helium314.keyboard.keyboard.KeyboardElement
-import helium314.keyboard.keyboard.KeyboardLayoutSet
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
 import helium314.keyboard.keyboard.KeyboardTypeface
-import helium314.keyboard.keyboard.internal.KeyboardBuilder
-import helium314.keyboard.keyboard.internal.KeyboardParams
-import helium314.keyboard.keyboard.internal.keyboard_parser.EMOJI_HINT_LABEL
-import helium314.keyboard.keyboard.internal.keyboard_parser.floris.KeyCode
-import helium314.keyboard.keyboard.internal.keyboard_parser.getCode
 import helium314.keyboard.keyboard.internal.keyboard_parser.getEmojiDefaultVersion
-import helium314.keyboard.keyboard.internal.keyboard_parser.getEmojiKeyDimensions
 import helium314.keyboard.keyboard.internal.keyboard_parser.getEmojiNeutralVersion
-import helium314.keyboard.keyboard.internal.keyboard_parser.getEmojiPopupSpec
-import helium314.keyboard.keyboard.internal.keyboard_parser.loadEmojiDefaultVersionsAndPopupSpecs
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.RichInputMethodManager
-import helium314.keyboard.latin.RichInputMethodSubtype
 import helium314.keyboard.latin.SingleDictionaryFacilitator
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.common.ColorType
@@ -129,10 +118,8 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.CloseIcon
 import helium314.keyboard.latin.utils.DictionaryInfoUtils
 import helium314.keyboard.latin.utils.Log
-import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.SearchIcon
 import helium314.keyboard.latin.utils.dpToPx
-import helium314.keyboard.latin.utils.prefs
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsDestination
 import java.io.File
@@ -150,9 +137,7 @@ class EmojiSearchActivity : ComponentActivity() {
     private var screenHeight by Delegates.notNull<Int>()
     private lateinit var hintLocales: LocaleList
     private lateinit var emojiPageKeyboardView: EmojiPageKeyboardView
-    private lateinit var keyboardParams: KeyboardParams
-    private var keyWidth by Delegates.notNull<Float>()
-    private var keyHeight by Delegates.notNull<Float>()
+    private lateinit var searchKeyboard: EmojiSearchKeyboard
     private var firstKey: Key? = null
     private var nothingFound by mutableStateOf(false)
     private var dictionaryMissing by mutableStateOf(false)
@@ -401,11 +386,11 @@ class EmojiSearchActivity : ComponentActivity() {
     }
 
     override fun onStop() {
-        Log.d(TAG, "search ending. Selected emoji: ${pressedKey?.let { getEmoji(it) }}. imeClosed: $imeClosed")
+        Log.d(TAG, "search ending. Selected emoji: ${pressedKey?.let { EmojiSearchKeyboard.getEmoji(it) }}. imeClosed: $imeClosed")
         val intent = Intent(EMOJI_SEARCH_DONE_ACTION).setPackage(packageName)
             .putExtra(IME_CLOSED_KEY, imeClosed)
         pressedKey?.let {
-            val emoji = getEmoji(it) ?: return@let
+            val emoji = EmojiSearchKeyboard.getEmoji(it) ?: return@let
             intent.putExtra(EMOJI_KEY, emoji)
             RecentEmojis.add(emoji)
         }
@@ -413,38 +398,19 @@ class EmojiSearchActivity : ComponentActivity() {
         super.onStop()
     }
 
-    private fun getEmoji(key: Key): String? = if (key.code == KeyCode.MULTIPLE_CODE_POINTS)
-        key.getOutputText()
-    else
-        Character.toString(key.code)
-
     private fun init() {
         Log.d(TAG, "init start")
         @Suppress("DEPRECATION")
         screenHeight = windowManager.defaultDisplay.height
         Log.d(TAG, "screenHeight: $screenHeight")
         hintLocales = LocaleList(DictionaryInfoUtils.getLocalesWithEmojiDicts(this).map { Locale(it.toLanguageTag()) })
-        val keyboardWidth = ResourceUtils.getKeyboardWidth(this, Settings.getValues())
-        val layoutSet = KeyboardLayoutSet.Builder(this, null, null).setSubtype(RichInputMethodSubtype.emojiSubtype)
-            .setKeyboardGeometry(keyboardWidth, EmojiLayoutParams(resources).emojiKeyboardHeight).build()
-        val keyboard = if (expressive) DynamicGridKeyboard.ofSingleRow(prefs(), layoutSet.getKeyboard(KeyboardElement.EMOJI_RECENTS), keyboardWidth)
-            else DynamicGridKeyboard.ofRowCount(prefs(), layoutSet.getKeyboard(KeyboardElement.EMOJI_RECENTS),
-            if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 1 else 2,
-            false, keyboardWidth)
-        val builder = KeyboardBuilder(this, KeyboardParams())
-        builder.load(keyboard.mId)
-        keyboardParams = builder.mParams
-        val (width, height) = getEmojiKeyDimensions(keyboardParams, this)
-        keyWidth = width
-        keyHeight = height
-        emojiPageKeyboardView = EmojiPageKeyboardView(this, null)
-        emojiPageKeyboardView.setKeyboard(keyboard)
+        val rows = if (resources.configuration.orientation == Configuration.ORIENTATION_LANDSCAPE) 1 else 2
+        searchKeyboard = EmojiSearchKeyboard(this, if (expressive) null else rows)
+        emojiPageKeyboardView = searchKeyboard.view
         emojiPageKeyboardView.layoutParams =
             ViewGroup.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT)
         emojiPageKeyboardView.background = if (expressive) Color.Transparent.toArgb().toDrawable() else null
         if (!expressive) colors.setBackground(emojiPageKeyboardView, ColorType.MAIN_BACKGROUND) // would cover the moving search field
-        emojiPageKeyboardView.setPadding(0, 10, 0, 10)
-        loadEmojiDefaultVersionsAndPopupSpecs(this)
 
         emojiPageKeyboardView.setEmojiViewCallback(object : EmojiViewCallback {
             override fun onPressKey(key: Key) {
@@ -455,10 +421,7 @@ class EmojiSearchActivity : ComponentActivity() {
                 finish()
             }
 
-            override fun getDescription(emoji: String): String? = if (Settings.getValues().mShowEmojiDescriptions)
-                dictionaryFacilitator?.getWordProperty(getEmojiNeutralVersion(emoji))?.let {
-                    if (it.mHasShortcuts) it.mShortcutTargets[0]?.mWord else null
-                } else null
+            override fun getDescription(emoji: String): String? = getEmojiDescription(emoji)
 
             override fun onRemoveRecentsKey(key: Key?) {}
         })
@@ -491,27 +454,12 @@ class EmojiSearchActivity : ComponentActivity() {
             return
         }
 
-        val keyboard = emojiPageKeyboardView.keyboard as DynamicGridKeyboard
-        val oldEmojis = keyboard.sortedKeys.map { getEmoji(it) }
-        keyboard.removeAllKeys()
-        firstKey = null
         pressedKey = null
         val showRecents = expressive && text.isBlank()
-        val emojis = if (showRecents) RecentEmojis.get().take(SuggestedWords.MAX_SUGGESTIONS)
-            else dictionaryFacilitator!!.getSuggestions(text.splitOnWhitespace()).filter { it.isEmoji }.map { getEmojiDefaultVersion(it.word) }
-        emojis.forEach { emoji ->
-            val popupSpec = getEmojiPopupSpec(emoji)
-            val keyParams = Key.KeyParams(emoji, emoji.getCode(), if (popupSpec != null) EMOJI_HINT_LABEL else null, popupSpec,
-                Key.LABEL_FLAGS_FONT_NORMAL, keyboardParams)
-            keyParams.mAbsoluteWidth = keyWidth
-            keyParams.mAbsoluteHeight = keyHeight
-            val key = keyParams.createKey()
-            keyboard.addKeyLast(key)
-            if (firstKey == null && !showRecents) firstKey = key // recents should not be used when pressing enter
-        }
-        emojiPageKeyboardView.invalidateAllKeys()
+        val changed = searchKeyboard.setEmojis(if (showRecents) RecentEmojis.get().take(SuggestedWords.MAX_SUGGESTIONS) else findEmojis(text))
+        firstKey = if (showRecents) null else searchKeyboard.firstKey // recents should not be used when pressing enter
         nothingFound = firstKey == null && text.isNotBlank()
-        if (expressive && keyboard.sortedKeys.map { getEmoji(it) } != oldEmojis) {
+        if (expressive && changed) {
             emojiPageKeyboardView.requestLayout()
             resultsScrollView?.scrollTo(0, 0)
             resultsId++
@@ -554,6 +502,22 @@ class EmojiSearchActivity : ComponentActivity() {
 
         private fun encodePrivateImeOptions(privateImeOptions: PrivateImeOptions) =
             "$PRIVATE_IME_OPTIONS_PREFIX.${privateImeOptions.height},"
+
+        /** opens the emoji dictionary if necessary, returns false if there is none */
+        fun prepareDictionary(context: Context): Boolean {
+            initDictionaryFacilitator(context)
+            return dictionaryFacilitator != null
+        }
+
+        /** the dictionary must have been prepared */
+        fun findEmojis(text: String): List<String> = dictionaryFacilitator?.getSuggestions(text.splitOnWhitespace())
+            ?.filter { it.isEmoji }?.map { getEmojiDefaultVersion(it.word) }.orEmpty()
+
+        fun getEmojiDescription(emoji: String): String? {
+            if (!Settings.getValues().mShowEmojiDescriptions) return null
+            val property = dictionaryFacilitator?.getWordProperty(getEmojiNeutralVersion(emoji)) ?: return null
+            return if (property.mHasShortcuts) property.mShortcutTargets[0]?.mWord else null
+        }
 
         private fun initDictionaryFacilitator(context: Context) {
             val (locale, file) = findDictionary(context) ?: return closeDictionaryFacilitator()

@@ -14,6 +14,7 @@ import android.content.res.Configuration;
 import android.content.res.Resources;
 import android.graphics.drawable.Drawable;
 import android.os.Build;
+import android.text.InputType;
 import android.view.ContextThemeWrapper;
 import android.view.Gravity;
 import android.view.LayoutInflater;
@@ -35,7 +36,9 @@ import androidx.annotation.Nullable;
 
 import helium314.keyboard.event.Event;
 import helium314.keyboard.keyboard.clipboard.ClipboardHistoryView;
+import helium314.keyboard.keyboard.emoji.EmojiKeyboardSearch;
 import helium314.keyboard.keyboard.emoji.EmojiPalettesView;
+import helium314.keyboard.keyboard.emoji.ExpressiveEmojiSearchBar;
 import helium314.keyboard.keyboard.internal.KeyboardIconsSet;
 import helium314.keyboard.keyboard.internal.KeyboardState;
 import helium314.keyboard.keyboard.internal.LayoutDirective;
@@ -74,6 +77,7 @@ public final class KeyboardSwitcher {
     private View mMainKeyboardFrame;
     private MainKeyboardView mKeyboardView;
     private EmojiPalettesView mEmojiPalettesView;
+    @Nullable private EmojiKeyboardSearch mEmojiSearch; // only if the style has a search field next to the emoji categories
     private View mEmojiTabStripView;
     private LinearLayout mClipboardStripView;
     private HorizontalScrollView mClipboardStripScrollView;
@@ -260,6 +264,74 @@ public final class KeyboardSwitcher {
         mSuggestionStripView.closeToolsPanel();
         mSuggestionStripView.closeToolbarEditor();
         updateStripPadding();
+        if (isSearchingEmojis()) {
+            mStripContainer.setVisibility(View.VISIBLE);
+            mEmojiTabStripView.setVisibility(View.VISIBLE);
+            mSuggestionStripView.setVisibility(View.GONE);
+            mEmojiSearch.updateStrip();
+        }
+    }
+
+    public boolean isSearchingEmojis() {
+        return mEmojiSearch != null && mEmojiSearch.isActive();
+    }
+
+    @Nullable public EmojiKeyboardSearch getEmojiSearch() {
+        return mEmojiSearch;
+    }
+
+    /** shows the letters with a search field above, returns false if this is not possible with the current style */
+    public boolean startEmojiSearch() {
+        if (mEmojiSearch == null) return false;
+        if (isSearchingEmojis()) return true;
+        if (!isShowingEmojiPalettes()) setEmojiKeyboard();
+        final ExpressiveEmojiSearchBar searchBar = mEmojiPalettesView.getSearchBar();
+        if (searchBar == null || !isShowingEmojiPalettes() || !isShowingStripContainer()) return false;
+        mEmojiSearch.start(searchBar);
+        loadKeyboardForSearch();
+        EmojiKeyboardSearch.fadeIn(mKeyboardView);
+        mLatinIME.onEmojiSearchChanged(true);
+        return true;
+    }
+
+    /** ends the search and shows the emojis */
+    public void closeEmojiSearch() {
+        if (!isSearchingEmojis()) return;
+        mEmojiSearch.stop(true);
+        loadKeyboardForSearch();
+        setEmojiKeyboard();
+        EmojiKeyboardSearch.fadeIn(mEmojiPalettesView);
+        resetMainKeyboardAlpha();
+        mLatinIME.onEmojiSearchChanged(false);
+    }
+
+    /** ends the search and shows the letters */
+    public void cancelEmojiSearch() {
+        if (!isSearchingEmojis()) return;
+        mEmojiSearch.stop(false);
+        resetMainKeyboardAlpha();
+        loadKeyboardForSearch();
+        mLatinIME.onEmojiSearchChanged(false);
+    }
+
+    private void resetMainKeyboardAlpha() {
+        mKeyboardView.animate().cancel();
+        mKeyboardView.setAlpha(1f);
+    }
+
+    // the keyboard depends on the text field, e.g. the enter key
+    private void loadKeyboardForSearch() {
+        loadKeyboard(getKeyboardEditorInfo(), Settings.getValues(), mLatinIME.getCurrentAutoCapsState(),
+                mLatinIME.getCurrentRecapitalizeState(), null);
+    }
+
+    private EditorInfo getKeyboardEditorInfo() {
+        if (!isSearchingEmojis()) return mLatinIME.getCurrentInputEditorInfo();
+        final EditorInfo editorInfo = new EditorInfo();
+        editorInfo.inputType = InputType.TYPE_CLASS_TEXT;
+        editorInfo.imeOptions = EditorInfo.IME_ACTION_DONE;
+        editorInfo.packageName = mThemeContext.getPackageName();
+        return editorInfo;
     }
 
     /** in one-handed mode the strip has the same width as the keyboard */
@@ -462,13 +534,14 @@ public final class KeyboardSwitcher {
         // Reload the entire keyboard, and switch to the previous layout
         final boolean wasEmoji = isShowingEmojiPalettes();
         final boolean wasClipboard = isShowingClipboardHistory();
-        loadKeyboard(mLatinIME.getCurrentInputEditorInfo(), Settings.getValues(),
+        loadKeyboard(getKeyboardEditorInfo(), Settings.getValues(),
                 mLatinIME.getCurrentAutoCapsState(), mLatinIME.getCurrentRecapitalizeState(), null);
         if (wasEmoji) {
             setEmojiKeyboard();
         } else if (wasClipboard) {
             setClipboardKeyboard();
         }
+        if (isSearchingEmojis()) mEmojiSearch.updateResults(); // maybe the language changed
     }
 
     /**
@@ -668,6 +741,8 @@ public final class KeyboardSwitcher {
         mStripContainer.setClipToPadding(false); // the strip is wider while switching to one-handed mode
         mBackgroundGatheringIndicator = mCurrentInputView.findViewById(R.id.backgroundGatheringIndicator);
 
+        mEmojiSearch = ExpressiveEmojiSearchBar.isUsed() ? new EmojiKeyboardSearch(mCurrentInputView, mLatinIME) : null;
+
         prefs.registerOnSharedPreferenceChangeListener(mSuggestionStripView);
         prefs.registerOnSharedPreferenceChangeListener(mClipboardHistoryView);
         PointerTracker.switchTo(mKeyboardView);
@@ -746,6 +821,7 @@ public final class KeyboardSwitcher {
             if (DEBUG_ACTION) {
                 Log.d(TAG, "setEmojiKeyboard");
             }
+            endSearchForDifferentView();
             mMainKeyboardFrame.setVisibility(View.VISIBLE);
             // The visibility of {@link #mKeyboardView} must be aligned with {@link #MainKeyboardFrame}.
             // @see #getVisibleKeyboardView() and
@@ -767,6 +843,7 @@ public final class KeyboardSwitcher {
             if (DEBUG_ACTION) {
                 Log.d(TAG, "setClipboardKeyboard");
             }
+            endSearchForDifferentView();
             mMainKeyboardFrame.setVisibility(View.VISIBLE);
             // The visibility of {@link #mKeyboardView} must be aligned with {@link #MainKeyboardFrame}.
             // @see #getVisibleKeyboardView() and
@@ -851,6 +928,14 @@ public final class KeyboardSwitcher {
             }
             MainKeyboardView keyboardView = getMainKeyboardView();
             return keyboardView != null && keyboardView.popDoubleTapShiftKeyTimer();
+        }
+
+        private void endSearchForDifferentView() {
+            if (!isSearchingEmojis()) return;
+            mEmojiSearch.stop(false);
+            resetMainKeyboardAlpha();
+            mLatinIME.onEmojiSearchChanged(false);
+            mLatinIME.mHandler.post(KeyboardSwitcher.this::reloadMainKeyboard); // has the wrong enter key
         }
 
         // not a SwitchAction, but should only be called from a SwitchAction to avoid inconsistent state / actual layout

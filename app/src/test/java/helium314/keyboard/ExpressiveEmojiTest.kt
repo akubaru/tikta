@@ -105,11 +105,6 @@ class ExpressiveEmojiTest {
     private fun tabs() = searchBar!!.tabs
     private val scrollView get() = tabs().parent as View
 
-    private fun closeEmojis() {
-        ime.mKeyboardActionListener.onCodeInput(KeyCode.ALPHA, -1, -1, false)
-        waitFor(500)
-    }
-
     private fun search(text: String): EmojiSearchActivity {
         val activity = Robolectric.buildActivity(EmojiSearchActivity::class.java).setup().get()
         waitFor(300)
@@ -209,28 +204,19 @@ class ExpressiveEmojiTest {
         assertTrue(width <= bar.width)
         assertEquals(1f, strip.getChildAt(1).alpha)
         bar.performClick()
-        assertEquals(EmojiSearchActivity::class.java.name, shadowOf(ime).nextStartedActivity.component!!.className)
+        assertNull(shadowOf(ime).nextStartedActivity)
+        assertTrue(switcher.isSearchingEmojis)
         waitFor(60)
         assertTrue(bar.getFieldWidth() > width * 1.2f)
-        waitFor(700)
+        waitFor(3000)
         assertEquals(strip.width - 2 * (bar.width - width) / 2, bar.getFieldWidth(), 2f)
         assertEquals(0f, strip.getChildAt(1).alpha)
-        closeEmojis()
-        switcher.setEmojiKeyboard()
+        switcher.closeEmojiSearch()
         assertTrue(bar.getFieldWidth() > width * 2)
         waitFor(1000)
         assertEquals(width, bar.getFieldWidth())
         assertEquals(1f, strip.getChildAt(1).alpha)
         assertEquals(0f, strip.getChildAt(1).translationX)
-    }
-
-    @Test fun `search field returns to normal if search does not open`() {
-        openEmojis()
-        val width = searchBar!!.getFieldWidth()
-        searchBar!!.performClick()
-        waitFor(3500)
-        assertEquals(width, searchBar!!.getFieldWidth())
-        assertEquals(1f, strip.getChildAt(1).alpha)
     }
 
     @Test fun `selected category is scrolled into view`() {

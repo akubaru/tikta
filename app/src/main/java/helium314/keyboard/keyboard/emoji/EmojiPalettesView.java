@@ -384,6 +384,10 @@ public final class EmojiPalettesView extends LinearLayout
         if (mSearchBar != null) mSearchBar.show(getVisibility() != VISIBLE);
     }
 
+    @Nullable public ExpressiveEmojiSearchBar getSearchBar() {
+        return mSearchBar;
+    }
+
     private void addRecentKey(Key key) {
         if (Settings.getValues().mIncognitoModeEnabled) {
             // We do not want to log recent keys while being in incognito

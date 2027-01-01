@@ -90,6 +90,10 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
             event = getHardwareKeyEventDecoder(keyEvent.deviceId).decodeHardwareKey(keyEvent)
         }
 
+        if (event.isHandled && keyboardSwitcher.isSearchingEmojis) {
+            latinIME.onEvent(event)
+            return true
+        }
         if (event.isHandled) {
             inputLogic.onCodeInput(
                 settings.current, event,
@@ -252,6 +256,10 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onMoveDeletePointer(steps: Int) {
+        if (keyboardSwitcher.isSearchingEmojis) {
+            if (steps < 0) keyboardSwitcher.emojiSearch?.delete(-steps)
+            return
+        }
         inputLogic.finishInput()
         val end = connection.expectedSelectionEnd
         val actualSteps = actualSteps(steps)
@@ -268,6 +276,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
     }
 
     override fun onUpWithDeletePointerActive() {
+        if (keyboardSwitcher.isSearchingEmojis) return
         if (!connection.hasSelection()) return
         inputLogic.finishInput()
         onCodeInput(KeyCode.DELETE, Constants.NOT_A_COORDINATE, Constants.NOT_A_COORDINATE, false)
@@ -320,6 +329,7 @@ class KeyboardActionListenerImpl(private val latinIME: LatinIME, private val inp
 
     private fun onMoveCursorHorizontally(rawSteps: Int): Boolean {
         if (rawSteps == 0) return false
+        if (keyboardSwitcher.isSearchingEmojis) return true // the cursor of the app should not move
         // for RTL languages we want to invert pointer movement
         val rtl = RichInputMethodManager.getInstance().currentSubtype.isRtlSubtype
         val steps = if (rtl) -rawSteps else rawSteps
