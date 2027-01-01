@@ -29,7 +29,6 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.CoordinateUtils;
-import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
@@ -70,7 +69,7 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         popupKeysKeyboardViewAttr.recycle();
         mKeyDetector = new PopupKeysDetector(getResources().getDimension(
                 R.dimen.config_popup_keys_keyboard_slide_allowance));
-        mExpressive = this instanceof MoreSuggestionsView ? null : ExpressivePopup.create(this);
+        mExpressive = ExpressivePopup.create(this);
     }
 
     @Override

@@ -176,7 +176,8 @@ public class KeyboardView extends View {
      */
     public void setKeyboard(@NonNull final Keyboard keyboard) {
         if (keyboard instanceof MoreSuggestions) {
-            mColors.setBackground(this, ColorType.MORE_SUGGESTIONS_BACKGROUND);
+            // same as other popups in Expressive style
+            mColors.setBackground(this, ExpressivePopup.isExpressive() ? ColorType.POPUP_KEYS_BACKGROUND : ColorType.MORE_SUGGESTIONS_BACKGROUND);
         } else if (keyboard instanceof PopupKeysKeyboard) {
             mColors.setBackground(this, ColorType.POPUP_KEYS_BACKGROUND);
         } else {

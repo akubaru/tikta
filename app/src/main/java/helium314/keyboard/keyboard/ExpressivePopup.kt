@@ -18,6 +18,7 @@ import androidx.core.graphics.createBitmap
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.ColorType
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.suggestions.MoreSuggestionsView
 import helium314.keyboard.latin.utils.dpToPx
 import kotlin.math.abs
 import kotlin.math.hypot
@@ -105,7 +106,7 @@ class ExpressivePopup(private val view: PopupKeysKeyboardView) {
         shownAt = SystemClock.uptimeMillis()
         view.pivotX = x.coerceIn(0f, view.measuredWidth.toFloat())
         view.pivotY = view.measuredHeight.toFloat()
-        val animate = animationsEnabled() && view.keyboard!!.sortedKeys.size > 1 // a single key replaces the key preview
+        val animate = animationsEnabled() && (view is MoreSuggestionsView || view.keyboard!!.sortedKeys.size > 1) // a single key replaces the key preview
         panel.snapTo(if (animate) 0.5f else 1f)
         panel.target = 1f
         if (!animate) shownAt -= 10_000

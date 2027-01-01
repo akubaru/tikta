@@ -12,6 +12,7 @@ import android.view.MotionEvent
 import android.view.View
 import android.view.ViewGroup
 import helium314.keyboard.accessibility.AccessibilityUtils
+import helium314.keyboard.keyboard.ExpressivePopup
 import helium314.keyboard.keyboard.Key
 import helium314.keyboard.keyboard.Keyboard
 import helium314.keyboard.keyboard.KeyboardActionListener
@@ -22,6 +23,7 @@ import helium314.keyboard.latin.R
 import helium314.keyboard.latin.SuggestedWords
 import helium314.keyboard.latin.suggestions.MoreSuggestions.MoreSuggestionKey
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.dpToPx
 import kotlin.math.abs
 
 /**
@@ -119,7 +121,8 @@ class MoreSuggestionsView @JvmOverloads constructor(
         suggestedWords: SuggestedWords, fromIndex: Int, container: View,
         layoutHelper: SuggestionStripLayoutHelper, parentView: View
     ): Boolean {
-        val maxWidth = parentView.width - container.paddingLeft - container.paddingRight
+        val maxWidth = parentView.width - container.paddingLeft - container.paddingRight -
+            if (ExpressivePopup.isExpressive()) paddingLeft + paddingRight + 8.dpToPx(resources) else 0 // some space at the sides
         val parentKeyboard = mainKeyboardView.keyboard ?: return false
         val keyboard = moreSuggestionsBuilder.layout(
             suggestedWords, fromIndex, maxWidth,
