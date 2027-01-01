@@ -50,7 +50,6 @@ object Defaults {
     const val PREF_KEY_SHAPE = KeyboardTheme.KEY_SHAPE_ROUND
     const val PREF_CONTRAST_FUNCTIONAL_KEYS = false
     fun PREF_ICON_STYLE(prefs: SharedPreferences) = prefs.getString(Settings.PREF_THEME_STYLE, PREF_THEME_STYLE)!!
-        .let { if (it == KeyboardTheme.STYLE_EXPRESSIVE) KeyboardTheme.STYLE_ROUNDED else it }
     const val PREF_ACCENT_SHIFTED_ICON = false
     // dynamic colors follow the wallpaper, and switch between light and dark themselves
     val PREF_THEME_COLORS = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) KeyboardTheme.THEME_DYNAMIC else KeyboardTheme.THEME_LIGHT

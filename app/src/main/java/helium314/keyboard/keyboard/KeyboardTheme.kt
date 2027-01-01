@@ -85,8 +85,7 @@ private constructor(val themeId: Int, @JvmField val mStyleId: Int) {
             THEME_VIOLETTE
         )
         val STYLES = arrayOf(STYLE_EXPRESSIVE, STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
-        /** [STYLE_EXPRESSIVE] uses the icons of [STYLE_ROUNDED] */
-        val ICON_STYLES = arrayOf(STYLE_MATERIAL, STYLE_HOLO, STYLE_ROUNDED)
+        val ICON_STYLES = arrayOf(STYLE_EXPRESSIVE, STYLE_ROUNDED, STYLE_MATERIAL, STYLE_HOLO)
 
         /** whether functional keys are pills, which need hints further away from the corners */
         @JvmStatic

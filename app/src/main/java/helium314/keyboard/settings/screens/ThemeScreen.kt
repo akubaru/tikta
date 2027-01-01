@@ -75,12 +75,14 @@ import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
+import helium314.keyboard.keyboard.internal.KeyboardIconsSet
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.utils.NextScreenIcon
 import helium314.keyboard.latin.utils.ResourceUtils
 import helium314.keyboard.latin.utils.Theme
+import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.getStringResourceOrName
 import helium314.keyboard.latin.utils.prefs
@@ -101,6 +103,7 @@ import helium314.keyboard.settings.preferences.SettingsGroup
 import helium314.keyboard.settings.preferences.SettingsItem
 import helium314.keyboard.settings.preferences.ThemePreview
 import helium314.keyboard.settings.preferences.TryKeyboardField
+import java.util.Locale
 
 /** Everything about the look of the keyboard. Colors and key shape are selected by tapping on pictures. */
 @Composable
@@ -186,6 +189,15 @@ fun ThemeScreen(
                     KeyShapePreview(KeyCorners.of(style, it))
                 }
 
+            val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))!!
+            PreviewGrid(stringResource(R.string.icon_style), 80, KeyboardTheme.ICON_STYLES.toList(), iconStyle, {
+                prefs.edit { putString(Settings.PREF_ICON_STYLE, it) }
+                KeyboardIconsSet.needsReload = true
+                KeyboardSwitcher.getInstance().setThemeNeedsReload()
+            }, { it.getStringResourceOrName("style_name_", ctx) }) {
+                IconStylePreview(it)
+            }
+
             groupSettings(themeSettings(style)).forEach { (title, items) ->
                 SettingsGroup(title?.let { stringResource(it) }) {
                     items.filterNotNull().forEachIndexed { i, item ->
@@ -215,7 +227,6 @@ internal fun themeSettings(style: String): List<Any?> = listOf(
         Settings.PREF_THEME_DAY_NIGHT else null,
     Settings.PREF_NAVBAR_COLOR,
     R.string.theme_icons,
-    Settings.PREF_ICON_STYLE,
     Settings.PREF_ACCENT_SHIFTED_ICON,
     Settings.PREF_CUSTOM_ICON_NAMES,
     R.string.theme_background,
@@ -398,6 +409,30 @@ private fun KeyShapePreview(corners: KeyCorners) {
         }
     }
 }
+
+@Composable
+private fun IconStylePreview(iconStyle: String) {
+    val colors = MaterialTheme.colorScheme
+    val icons = remember(iconStyle) { KeyboardIconsSet.getIconIds(iconStyle) }
+    Column(
+        Modifier.fillMaxWidth().aspectRatio(1.3f).background(colors.surfaceContainerHigh).padding(8.dp),
+        verticalArrangement = Arrangement.SpaceEvenly
+    ) {
+        PREVIEW_ICONS.chunked(2).forEach { row ->
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceEvenly) {
+                row.forEach { name ->
+                    val icon = icons[name]
+                    if (icon == null) Spacer(Modifier.size(22.dp))
+                    else Icon(painterResource(icon), null, Modifier.size(22.dp), colors.onSurface)
+                }
+            }
+        }
+    }
+}
+
+// there is no second icon because the check mark is shown in this corner
+private val PREVIEW_ICONS = listOf(KeyboardIconsSet.NAME_DELETE_KEY, null,
+    ToolbarKey.EMOJI.name.lowercase(Locale.US), ToolbarKey.CLIPBOARD.name.lowercase(Locale.US))
 
 @Preview
 @Composable

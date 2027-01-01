@@ -22,11 +22,7 @@ class KeyboardIconsSet private constructor() {
     fun loadIcons(context: Context) {
         val prefs = context.prefs()
         val iconStyle = prefs.getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(prefs))
-        val defaultIds = when (iconStyle) {
-            KeyboardTheme.STYLE_HOLO -> keyboardIconsHolo
-            KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
-            else -> keyboardIconsMaterial
-        }
+        val defaultIds = getIconIds(iconStyle)
         val overrideIds = customIconIds(context, prefs)
         val ids = if (overrideIds.isEmpty()) defaultIds else defaultIds + overrideIds
         if (!needsReload && ids == iconIds) return
@@ -292,15 +288,85 @@ class KeyboardIconsSet private constructor() {
             }
         } }
 
+        private val keyboardIconsExpressive by lazy { hashMapOf(
+            NAME_SHIFT_KEY to                   R.drawable.ic_expressive_shift_outline,
+            NAME_SHIFT_KEY_SHIFTED to           R.drawable.ic_expressive_shift,
+            NAME_SHIFT_KEY_LOCKED to            R.drawable.ic_expressive_shift_lock,
+            NAME_DELETE_KEY to                  R.drawable.ic_expressive_backspace,
+//            NAME_SPACE_KEY to                   null,
+            NAME_ENTER_KEY to                   R.drawable.ic_expressive_keyboard_return,
+            NAME_GO_KEY to                      R.drawable.ic_expressive_arrow_forward,
+            NAME_SEARCH_KEY to                  R.drawable.ic_expressive_search,
+            NAME_SEND_KEY to                    R.drawable.ic_expressive_send,
+            NAME_DONE_KEY to                    R.drawable.ic_expressive_check,
+            NAME_NEXT_KEY to                    R.drawable.ic_expressive_chevron_right,
+            NAME_PREVIOUS_KEY to                R.drawable.ic_expressive_chevron_left,
+            NAME_TAB_KEY to                     R.drawable.ic_expressive_keyboard_tab,
+            NAME_SPACE_KEY_FOR_NUMBER_LAYOUT to R.drawable.ic_expressive_space_bar,
+            NAME_SHORTCUT_KEY_DISABLED to       R.drawable.ic_expressive_mic_off,
+            NAME_LANGUAGE_SWITCH_KEY to         R.drawable.ic_expressive_language,
+            NAME_ZWNJ_KEY to                    R.drawable.sym_keyboard_zwnj_lxx,
+            NAME_ZWJ_KEY to                     R.drawable.sym_keyboard_zwj_lxx,
+            NAME_STOP_ONEHANDED_KEY to          R.drawable.ic_expressive_open_in_full,
+            NAME_SWITCH_ONEHANDED_KEY to        R.drawable.ic_expressive_chevron_left,
+            NAME_RESIZE_ONEHANDED_KEY to        R.drawable.ic_expressive_aspect_ratio,
+            NAME_TOOLBAR_KEY to                 R.drawable.ic_expressive_chevron_right,
+            NAME_BIN to                         R.drawable.ic_expressive_delete,
+        ).apply {
+            ToolbarKey.entries.forEach {
+                put(it.name.lowercase(Locale.US), when (it) {
+                    ToolbarKey.VOICE -> R.drawable.ic_expressive_mic
+                    ToolbarKey.CLIPBOARD -> R.drawable.ic_expressive_assignment
+                    ToolbarKey.NUMPAD -> R.drawable.ic_expressive_dialpad
+                    ToolbarKey.RESIZE -> R.drawable.ic_expressive_aspect_ratio
+                    ToolbarKey.DPAD -> R.drawable.ic_expressive_gamepad
+                    ToolbarKey.UNDO -> R.drawable.ic_expressive_undo
+                    ToolbarKey.REDO -> R.drawable.ic_expressive_redo
+                    ToolbarKey.SETTINGS -> R.drawable.ic_expressive_settings
+                    ToolbarKey.SELECT_ALL -> R.drawable.ic_expressive_select_all
+                    ToolbarKey.SELECT_WORD -> R.drawable.ic_expressive_match_word
+                    ToolbarKey.COPY -> R.drawable.ic_expressive_content_copy
+                    ToolbarKey.CUT -> R.drawable.ic_expressive_content_cut
+                    ToolbarKey.PASTE -> R.drawable.ic_expressive_content_paste_go
+                    ToolbarKey.ONE_HANDED -> R.drawable.ic_expressive_back_hand
+                    ToolbarKey.FLOATING -> R.drawable.ic_expressive_picture_in_picture_alt
+                    ToolbarKey.INCOGNITO -> R.drawable.ic_expressive_domino_mask
+                    ToolbarKey.AUTOCORRECT -> R.drawable.ic_expressive_spellcheck
+                    ToolbarKey.CLEAR_CLIPBOARD -> R.drawable.ic_expressive_delete_sweep
+                    ToolbarKey.CLOSE_HISTORY -> R.drawable.ic_expressive_close
+                    ToolbarKey.EMOJI -> R.drawable.ic_expressive_mood
+                    ToolbarKey.LEFT -> R.drawable.ic_expressive_arrow_back
+                    ToolbarKey.RIGHT -> R.drawable.ic_expressive_arrow_forward
+                    ToolbarKey.UP -> R.drawable.ic_expressive_arrow_upward
+                    ToolbarKey.DOWN -> R.drawable.ic_expressive_arrow_downward
+                    ToolbarKey.WORD_LEFT -> R.drawable.ic_expressive_keyboard_double_arrow_left
+                    ToolbarKey.WORD_RIGHT -> R.drawable.ic_expressive_keyboard_double_arrow_right
+                    ToolbarKey.PAGE_UP -> R.drawable.ic_expressive_keyboard_double_arrow_up
+                    ToolbarKey.PAGE_DOWN -> R.drawable.ic_expressive_keyboard_double_arrow_down
+                    ToolbarKey.FULL_LEFT -> R.drawable.ic_expressive_first_page
+                    ToolbarKey.FULL_RIGHT -> R.drawable.ic_expressive_last_page
+                    ToolbarKey.PAGE_START -> R.drawable.ic_expressive_vertical_align_top
+                    ToolbarKey.PAGE_END -> R.drawable.ic_expressive_vertical_align_bottom
+                    ToolbarKey.SPLIT -> R.drawable.ic_expressive_splitscreen_left
+                    ToolbarKey.BACKGROUND_GATHERING -> R.drawable.ic_expressive_gesture
+                })
+            }
+        } }
+
+        /** resource ids of all icons in the given style, without icons customized by the user */
+        fun getIconIds(iconStyle: String?): Map<String, Int> = when (iconStyle) {
+            KeyboardTheme.STYLE_HOLO -> keyboardIconsHolo
+            KeyboardTheme.STYLE_ROUNDED -> keyboardIconsRounded
+            KeyboardTheme.STYLE_EXPRESSIVE -> keyboardIconsExpressive
+            else -> keyboardIconsMaterial
+        }
+
         fun getAllIcons(context: Context): Map<String, List<Int>> {
             // currently active style first
             val iconStyle = context.prefs().getString(Settings.PREF_ICON_STYLE, Defaults.PREF_ICON_STYLE(context.prefs()))
-            val iconsMap = keyboardIconsMaterial.entries.associateTo(HashMap()) { (name, id) ->
-                name to when (iconStyle) {
-                    KeyboardTheme.STYLE_HOLO -> listOfNotNull(keyboardIconsHolo[name], keyboardIconsRounded[name], id)
-                    KeyboardTheme.STYLE_ROUNDED -> listOfNotNull(keyboardIconsRounded[name], id, keyboardIconsHolo[name])
-                    else -> listOfNotNull(id, keyboardIconsRounded[name], keyboardIconsHolo[name])
-                }
+            val iconsMap = keyboardIconsMaterial.entries.associateTo(HashMap()) { (name, _) ->
+                // without duplicates, because some icons are used in more than one style
+                name to (listOf(iconStyle) + KeyboardTheme.ICON_STYLES).mapNotNull { getIconIds(it)[name] }.distinct()
             }
 
             // add legacy shift icons

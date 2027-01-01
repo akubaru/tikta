@@ -40,7 +40,7 @@ class ExpressiveThemeTest {
     @Test fun isDefault() {
         assertEquals(R.style.KeyboardTheme_Expressive_Border, KeyboardTheme.getKeyboardTheme(context).mStyleId)
         assertIs<ExpressiveColors>(KeyboardTheme.getColorsForCurrentTheme(context))
-        assertEquals(KeyboardTheme.STYLE_ROUNDED, Defaults.PREF_ICON_STYLE(context.prefs()))
+        assertEquals(KeyboardTheme.STYLE_EXPRESSIVE, Defaults.PREF_ICON_STYLE(context.prefs()))
     }
 
     @Test fun keyShapeChangesCorners() {

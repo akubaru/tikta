@@ -134,6 +134,15 @@ class ThemeScreenTest {
         assertEquals(true, isSelected("Square"))
     }
 
+    @Test fun tapSelectsIconStyle() {
+        open()
+        assertEquals(true, isSelected("Expressive"))
+        tap("Holo")
+        assertEquals(KeyboardTheme.STYLE_HOLO, prefs.getString(Settings.PREF_ICON_STYLE, null))
+        assertEquals(KeyboardTheme.STYLE_EXPRESSIVE, prefs.getString(Settings.PREF_THEME_STYLE, KeyboardTheme.STYLE_EXPRESSIVE))
+        assertEquals(true, isSelected("Holo"))
+    }
+
     @Test fun keyShapeOnlyForExpressive() {
         prefs.edit(true) { putString(Settings.PREF_THEME_STYLE, KeyboardTheme.STYLE_MATERIAL) }
         open()
@@ -208,7 +217,7 @@ class ThemeScreenTest {
         open()
         val shown = themeSettings(KeyboardTheme.STYLE_EXPRESSIVE)
         listOf(
-            Settings.PREF_THEME_STYLE, Settings.PREF_CONTRAST_FUNCTIONAL_KEYS, Settings.PREF_ICON_STYLE,
+            Settings.PREF_THEME_STYLE, Settings.PREF_CONTRAST_FUNCTIONAL_KEYS,
             Settings.PREF_ACCENT_SHIFTED_ICON, Settings.PREF_CUSTOM_ICON_NAMES, Settings.PREF_THEME_KEY_BORDERS,
             Settings.PREF_THEME_DAY_NIGHT, Settings.PREF_NAVBAR_COLOR,
             SettingsWithoutKey.BACKGROUND_IMAGE, SettingsWithoutKey.BACKGROUND_IMAGE_LANDSCAPE
@@ -217,7 +226,7 @@ class ThemeScreenTest {
             assertNotNull(SettingsActivity.settingsContainer[it], it)
         }
         // replaced by pictures, but can still be found by searching
-        listOf(Settings.PREF_THEME_COLORS, Settings.PREF_THEME_COLORS_NIGHT, Settings.PREF_KEY_SHAPE).forEach {
+        listOf(Settings.PREF_THEME_COLORS, Settings.PREF_THEME_COLORS_NIGHT, Settings.PREF_KEY_SHAPE, Settings.PREF_ICON_STYLE).forEach {
             val setting = assertNotNull(SettingsActivity.settingsContainer[it], it)
             assertTrue(setting in SettingsActivity.settingsContainer.filter(setting.title), it)
         }
