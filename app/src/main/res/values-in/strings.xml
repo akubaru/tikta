@@ -599,7 +599,7 @@
     <string name="popup_tools_full">%1$d dari %2$d dipilih. Hapus satu untuk menambah yang lain.</string>
     <string name="popup_tools_add">Tambah alat</string>
     <string name="popup_tools_none">Tanpa alat</string>
-    <string name="popup_tools_has_key">Disembunyikan karena sudah punya tombol sendiri</string>
+    <string name="popup_tools_has_key">Sudah punya tombol sendiri</string>
     <string name="popup_tools_needs_language">Perlu bahasa kedua</string>
     <string name="typing_animation">Animasi ketik</string>
     <string name="typing_animation_expressive">Expressive</string>

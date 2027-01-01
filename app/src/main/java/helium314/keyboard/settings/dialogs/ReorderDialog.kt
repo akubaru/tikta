@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.dialogs
 
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Row
@@ -69,11 +70,19 @@ fun <T: Any> ReorderDialog(
                         key = getKey(item)
                     ) { dragging ->
                         val elevation by animateDpAsState(if (dragging) 4.dp else 0.dp)
-                        Surface(shadowElevation = elevation) {
+                        val color by animateColorAsState(MaterialTheme.colorScheme.run { if (dragging) secondaryContainer else surfaceBright })
+                        Surface(
+                            modifier = Modifier.fillMaxWidth(),
+                            shape = MaterialTheme.shapes.large,
+                            color = color,
+                            contentColor = MaterialTheme.colorScheme.onSurface,
+                            shadowElevation = elevation
+                        ) {
                             Row(
                                 modifier = Modifier
                                     .longPressDraggableHandle()
-                                    .heightIn(min = 36.dp),
+                                    .heightIn(min = 48.dp)
+                                    .padding(horizontal = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(

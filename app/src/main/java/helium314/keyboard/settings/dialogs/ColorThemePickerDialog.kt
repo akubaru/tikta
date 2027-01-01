@@ -5,20 +5,16 @@ import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.content.SharedPreferences
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -28,14 +24,14 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
+import androidx.core.content.edit
 import helium314.keyboard.keyboard.ColorSetting
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.keyboard.KeyboardTheme
@@ -45,27 +41,26 @@ import helium314.keyboard.latin.common.Links
 import helium314.keyboard.latin.common.decodeBase36
 import helium314.keyboard.latin.settings.Defaults
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.DeleteButton
+import helium314.keyboard.latin.utils.EditButton
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.getStringResourceOrName
 import helium314.keyboard.latin.utils.htmlToAnnotated
 import helium314.keyboard.latin.utils.prefs
+import helium314.keyboard.latin.utils.previewDark
 import helium314.keyboard.latin.utils.withHtmlLink
-import helium314.keyboard.latin.utils.DeleteButton
-import helium314.keyboard.latin.utils.EditButton
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.SettingsDestination
-import helium314.keyboard.latin.utils.Theme
-import helium314.keyboard.settings.filePicker
-import helium314.keyboard.latin.utils.previewDark
-import helium314.keyboard.settings.screens.SaveThoseColors
 import helium314.keyboard.settings.contentTextDirectionStyle
+import helium314.keyboard.settings.filePicker
+import helium314.keyboard.settings.screens.SaveThoseColors
 import kotlinx.coroutines.launch
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import java.util.EnumMap
-import androidx.core.content.edit
 
 @Composable
 fun ColorThemePickerDialog(
@@ -116,12 +111,12 @@ fun ColorThemePickerDialog(
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge
             ) {
-                LazyColumn(state = state) {
-                    items(colors) { item ->
+                LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(dialogItemGap)) {
+                    itemsIndexed(colors) { index, item ->
                         if (item == "") {
-                            AddColorRow(onDismissRequest, userColors, targetScreen, setting.key)
+                            AddColorRow(onDismissRequest, colors.size == 1, userColors, targetScreen, setting.key)
                         } else {
-                            ColorItemRow(onDismissRequest, item, item == selectedColor, item in userColors, targetScreen, setting.key)
+                            ColorItemRow(onDismissRequest, index == colors.lastIndex, item, item == selectedColor, item in userColors, targetScreen, setting.key)
                         }
                     }
                 }
@@ -169,17 +164,14 @@ fun ColorThemePickerDialog(
 }
 
 @Composable
-private fun AddColorRow(onDismissRequest: () -> Unit, userColors: Collection<String>, targetScreen: String, prefKey: String) {
+private fun AddColorRow(onDismissRequest: () -> Unit, isLast: Boolean, userColors: Collection<String>, targetScreen: String, prefKey: String) {
     var textValue by remember { mutableStateOf(TextFieldValue()) }
     val prefs = LocalContext.current.prefs()
     val defaultName = KeyboardTheme.getUnusedThemeName(stringResource(R.string.theme_name_user), prefs)
     val textEmpty = textValue.text.isEmpty()
     val currentName = if (textEmpty) defaultName else textValue.text
     val label: @Composable (() -> Unit)? = if (textEmpty) { { Text(defaultName) } } else null
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 10.dp)
-    ) {
+    DialogItem(isFirst = true, isLast) {
         Icon(painterResource(R.drawable.ic_plus), stringResource(R.string.add))
         TextField(
             value = textValue,
@@ -188,6 +180,11 @@ private fun AddColorRow(onDismissRequest: () -> Unit, userColors: Collection<Str
             singleLine = true,
             label = label,
             textStyle = contentTextDirectionStyle,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         )
         EditButton(currentName.isNotBlank() && currentName !in userColors) {
             onDismissRequest()
@@ -200,29 +197,15 @@ private fun AddColorRow(onDismissRequest: () -> Unit, userColors: Collection<Str
 }
 
 @Composable
-private fun ColorItemRow(onDismissRequest: () -> Unit, item: String, isSelected: Boolean, isUser: Boolean, targetScreen: String, prefKey: String) {
+private fun ColorItemRow(onDismissRequest: () -> Unit, isLast: Boolean, item: String, isSelected: Boolean, isUser: Boolean, targetScreen: String, prefKey: String) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clickable {
-                onDismissRequest()
-                prefs.edit {putString(prefKey, item)}
-                KeyboardSwitcher.getInstance().setThemeNeedsReload()
-            }
-            .padding(start = 6.dp)
-            .heightIn(min = 40.dp)
-    ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = {
-                onDismissRequest()
-                prefs.edit { putString(prefKey, item) }
-                KeyboardSwitcher.getInstance().setThemeNeedsReload()
-            }
-        )
+    SelectableDialogItem(isFirst = false, isLast, isSelected, {
+        onDismissRequest()
+        prefs.edit { putString(prefKey, item) }
+        KeyboardSwitcher.getInstance().setThemeNeedsReload()
+    }) {
+        DialogItemRadioButton(isSelected)
         Text(
             text = item.getStringResourceOrName("theme_name_", ctx),
             style = MaterialTheme.typography.bodyLarge,
@@ -239,6 +222,8 @@ private fun ColorItemRow(onDismissRequest: () -> Unit, item: String, isSelected:
                 ConfirmationDialog(
                     onDismissRequest = { showDialog = false },
                     content = { Text(stringResource(R.string.delete_confirmation, item)) },
+                    confirmButtonText = stringResource(R.string.delete),
+                    isDestructive = true,
                     onConfirmed = {
                         showDialog = false
                         prefs.edit {

@@ -4,6 +4,7 @@ package helium314.keyboard.settings.preferences
 import android.content.Context
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -36,6 +37,7 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.content.edit
 import helium314.keyboard.keyboard.KeyboardSwitcher
@@ -53,6 +55,7 @@ import helium314.keyboard.settings.GetIconOrEmpty
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
 import helium314.keyboard.settings.dialogs.ThreeButtonAlertDialog
+import helium314.keyboard.settings.dialogs.dialogItemGap
 import sh.calvin.reorderable.ReorderableItem
 import sh.calvin.reorderable.rememberReorderableLazyListState
 
@@ -131,16 +134,16 @@ private fun PopupToolsDialog(
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     style = MaterialTheme.typography.bodySmall
                 )
-                LazyColumn(state = listState) {
+                LazyColumn(state = listState, verticalArrangement = Arrangement.spacedBy(dialogItemGap)) {
                     items(tools, key = { it }) { tool ->
                         ReorderableItem(reorderState, key = tool) { dragging ->
                             val elevation by animateDpAsState(if (dragging) 4.dp else 0.dp)
                             Surface(
-                                shape = MaterialTheme.shapes.medium,
-                                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                shape = MaterialTheme.shapes.large,
+                                color = MaterialTheme.colorScheme.surfaceBright,
                                 shadowElevation = elevation
                             ) {
-                                Row(Modifier.heightIn(min = 52.dp).longPressDraggableHandle(), verticalAlignment = Alignment.CenterVertically) {
+                                Row(Modifier.heightIn(min = 52.dp).longPressDraggableHandle().padding(start = 8.dp), verticalAlignment = Alignment.CenterVertically) {
                                     Box(Modifier.size(32.dp, 48.dp).draggableHandle(), contentAlignment = Alignment.CenterStart) {
                                         Icon(painterResource(R.drawable.ic_drag_indicator), null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
                                     }
@@ -201,7 +204,14 @@ private fun ToolLabel(tool: String, hint: String?, modifier: Modifier) {
         Column(Modifier.padding(start = 8.dp)) {
             Text(getToolName(tool, LocalContext.current), style = MaterialTheme.typography.bodyLarge)
             if (hint != null)
-                Text(hint, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodySmall)
+                Text(
+                    hint,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    // more lines cause endless layout changes in the reorderable list
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    style = MaterialTheme.typography.bodySmall
+                )
         }
     }
 }

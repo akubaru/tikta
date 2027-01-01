@@ -47,6 +47,11 @@ fun SliderDialog(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge
             ) {
                 Column {
+                    Text(
+                        positionString(sliderPosition),
+                        color = MaterialTheme.colorScheme.primary,
+                        style = MaterialTheme.typography.headlineSmall
+                    )
                     if (intermediateSteps == null)
                         Slider(
                             value = sliderPosition,
@@ -62,7 +67,6 @@ fun SliderDialog(
                             valueRange = range,
                             steps = intermediateSteps
                         )
-                    Text(positionString(sliderPosition))
                 }
             }
         },

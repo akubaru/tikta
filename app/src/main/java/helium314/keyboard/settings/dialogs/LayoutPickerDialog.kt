@@ -1,20 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.dialogs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
+import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -24,36 +20,35 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import helium314.keyboard.keyboard.KeyboardSwitcher
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.common.Constants.Subtype.ExtraValue
 import helium314.keyboard.latin.settings.Defaults.default
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.latin.utils.DeleteButton
+import helium314.keyboard.latin.utils.EditButton
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.LayoutUtils
 import helium314.keyboard.latin.utils.LayoutUtilsCustom
 import helium314.keyboard.latin.utils.Log
 import helium314.keyboard.latin.utils.SubtypeSettings
+import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.getActivity
 import helium314.keyboard.latin.utils.getStringResourceOrName
 import helium314.keyboard.latin.utils.prefs
-import helium314.keyboard.latin.utils.DeleteButton
-import helium314.keyboard.latin.utils.EditButton
+import helium314.keyboard.latin.utils.previewDark
 import helium314.keyboard.settings.Setting
 import helium314.keyboard.settings.SettingsActivity
-import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.settings.contentTextDirectionStyle
 import helium314.keyboard.settings.layoutFilePicker
 import helium314.keyboard.settings.layoutIntent
-import helium314.keyboard.latin.utils.previewDark
 
 @Composable
 fun LayoutPickerDialog(
@@ -94,8 +89,8 @@ fun LayoutPickerDialog(
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge
             ) {
-                LazyColumn(state = state) {
-                    items(layouts) { item ->
+                LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(dialogItemGap)) {
+                    itemsIndexed(layouts) { index, item ->
                         if (item == "") {
                             AddLayoutRow({ newLayoutDialog = it to "" }, layoutType, customLayouts)
                         } else {
@@ -107,6 +102,7 @@ fun LayoutPickerDialog(
                                 },
                                 layoutType = layoutType,
                                 layoutName = item,
+                                isFirst = index == 0,
                                 isSelected = item == currentLayout,
                                 isCustom = item in customLayouts
                             )
@@ -132,10 +128,7 @@ fun LayoutPickerDialog(
 @Composable
 private fun AddLayoutRow(onNewLayout: (String) -> Unit, layoutType: LayoutType, userLayouts: Collection<String>) {
     var textValue by remember { mutableStateOf(TextFieldValue()) }
-    Row(
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier.padding(start = 10.dp)
-    ) {
+    DialogItem(isFirst = false, isLast = true) {
         Icon(painterResource(R.drawable.ic_plus), stringResource(R.string.add))
         TextField(
             value = textValue,
@@ -143,6 +136,11 @@ private fun AddLayoutRow(onNewLayout: (String) -> Unit, layoutType: LayoutType, 
             modifier = Modifier.weight(1f),
             singleLine = true,
             textStyle = contentTextDirectionStyle,
+            colors = TextFieldDefaults.colors(
+                focusedContainerColor = Color.Transparent,
+                unfocusedContainerColor = Color.Transparent,
+                unfocusedIndicatorColor = Color.Transparent,
+            ),
         )
         EditButton(textValue.text.isNotEmpty() && LayoutUtilsCustom.getLayoutName(textValue.text, layoutType) !in userLayouts) {
             onNewLayout(textValue.text)
@@ -157,31 +155,18 @@ private fun LayoutItemRow(
     onDelete: (String) -> Unit,
     layoutType: LayoutType,
     layoutName: String,
+    isFirst: Boolean,
     isSelected: Boolean,
     isCustom: Boolean,
 ) {
     val ctx = LocalContext.current
     val prefs = ctx.prefs()
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically,
-        modifier = Modifier
-            .clickable {
-                onDismissRequest()
-                Settings.writeDefaultLayoutName(layoutName, layoutType, prefs)
-                KeyboardSwitcher.getInstance().setThemeNeedsReload()
-            }
-            .padding(start = 6.dp)
-            .heightIn(min = 40.dp)
-    ) {
-        RadioButton(
-            selected = isSelected,
-            onClick = {
-                onDismissRequest()
-                Settings.writeDefaultLayoutName(layoutName, layoutType, prefs)
-                KeyboardSwitcher.getInstance().setThemeNeedsReload()
-            }
-        )
+    SelectableDialogItem(isFirst, isLast = false, isSelected, {
+        onDismissRequest()
+        Settings.writeDefaultLayoutName(layoutName, layoutType, prefs)
+        KeyboardSwitcher.getInstance().setThemeNeedsReload()
+    }) {
+        DialogItemRadioButton(isSelected)
         Text(
             text = if (isCustom) LayoutUtilsCustom.getDisplayName(layoutName)
                 else layoutName.getStringResourceOrName("layout_", ctx),
@@ -201,6 +186,7 @@ private fun LayoutItemRow(
                     title = { Text(stringResource(R.string.delete_layout, LayoutUtilsCustom.getDisplayName(layoutName))) },
                     content = { if (inUse) Text(stringResource(R.string.layout_in_use)) },
                     confirmButtonText = stringResource(R.string.delete),
+                    isDestructive = true,
                     onConfirmed = {
                         showDeleteDialog = false
                         onDelete(layoutName)

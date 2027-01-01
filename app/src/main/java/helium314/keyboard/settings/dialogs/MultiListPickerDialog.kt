@@ -1,13 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings.dialogs
 
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
@@ -19,11 +16,9 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
-import androidx.compose.ui.unit.dp
 import helium314.keyboard.latin.utils.Theme
 import helium314.keyboard.latin.utils.previewDark
 
@@ -51,28 +46,16 @@ fun <T: Any> MultiListPickerDialog(
             CompositionLocalProvider(
                 LocalTextStyle provides MaterialTheme.typography.bodyLarge
             ) {
-                LazyColumn(state = state) {
-                    items(items) { item ->
-                        Row(
-                            horizontalArrangement = Arrangement.spacedBy(16.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            modifier = Modifier
-                                .clickable {
-                                    selected = if (item in selected) selected - item else selected + item
-                                }
-                                .padding(horizontal = 16.dp)
-                                .heightIn(min = 40.dp)
-                        ) {
+                LazyColumn(state = state, verticalArrangement = Arrangement.spacedBy(dialogItemGap)) {
+                    itemsIndexed(items) { index, item ->
+                        ToggleableDialogItem(index == 0, index == items.lastIndex, item in selected, {
+                            selected = if (it) selected + item else selected - item
+                        }) {
                             Text(
                                 text = getItemName(item),
                                 modifier = Modifier.weight(1f),
                             )
-                            Switch(
-                                checked = item in selected,
-                                onCheckedChange = {
-                                    selected = if (it) selected + item else selected - item
-                                }
-                            )
+                            Switch(checked = item in selected, onCheckedChange = null)
                         }
                     }
                 }

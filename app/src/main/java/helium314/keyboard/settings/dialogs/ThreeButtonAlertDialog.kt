@@ -15,15 +15,15 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.tooling.preview.Preview
@@ -55,7 +55,7 @@ fun ThreeButtonAlertDialog(
         properties = properties
     ) {
         Box(
-            modifier = modifier.widthIn(min = 280.dp, max = 560.dp),
+            modifier = modifier.widthIn(min = 280.dp, max = 560.dp).dialogAnimation(),
             propagateMinConstraints = true
         ) {
             Surface(
@@ -67,7 +67,7 @@ fun ThreeButtonAlertDialog(
                     start = if (reducePadding) 12.dp else 24.dp,
                     end = if (reducePadding) 12.dp else 24.dp,
                     top = if (reducePadding) 12.dp else 24.dp,
-                    bottom = if (reducePadding) 6.dp else 12.dp
+                    bottom = if (reducePadding) 6.dp else 16.dp
                 )) {
                     title?.let {
                         CompositionLocalProvider(LocalTextStyle provides MaterialTheme.typography.titleLarge) {
@@ -94,20 +94,21 @@ fun ThreeButtonAlertDialog(
                             }
                         }
                     }
-                    FlowRow(horizontalArrangement = Arrangement.End) {
+                    FlowRow(
+                        modifier = Modifier.padding(top = if (reducePadding) 0.dp else 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End)
+                    ) {
                         if (neutralButtonText != null)
-                            TextButton(
-                                onClick = onNeutral
-                            ) { Text(neutralButtonText) }
+                            DialogButton(neutralButtonText, ButtonDefaults.textButtonColors(), onClick = onNeutral)
                         Spacer(Modifier.weight(1f))
-                        TextButton(onClick = onDismissRequest) { Text(cancelButtonText) }
+                        DialogButton(cancelButtonText, ButtonDefaults.filledTonalButtonColors(), onClick = onDismissRequest)
                         if (confirmButtonText != null)
-                            TextButton(
+                            DialogButton(
+                                text = confirmButtonText,
+                                colors = if (isDestructive) ButtonDefaults.buttonColors(MaterialTheme.colorScheme.error, MaterialTheme.colorScheme.onError)
+                                    else ButtonDefaults.buttonColors(),
                                 enabled = checkOk(),
-                                onClick = { onConfirmed(); onDismissRequest() },
-                                colors = if (isDestructive) ButtonDefaults.textButtonColors(contentColor = MaterialTheme.colorScheme.error)
-                                    else ButtonDefaults.textButtonColors(),
-                            ) { Text(confirmButtonText) }
+                            ) { onConfirmed(); onDismissRequest() }
                     }
                 }
             }

@@ -1,11 +1,16 @@
 // SPDX-License-Identifier: GPL-3.0-only
 package helium314.keyboard.settings
 
+import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.background
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.unit.IntOffset
@@ -16,6 +21,7 @@ import androidx.navigation.compose.rememberNavController
 import helium314.keyboard.latin.common.LocaleUtils.constructLocale
 import helium314.keyboard.latin.settings.SettingsSubtype.Companion.toSettingsSubtype
 import helium314.keyboard.latin.settings.getTransitionAnimationScale
+import helium314.keyboard.settings.preferences.settingsBackground
 import helium314.keyboard.settings.screens.AboutScreen
 import helium314.keyboard.settings.screens.AdvancedSettingsScreen
 import helium314.keyboard.settings.screens.AppearanceScreen
@@ -52,8 +58,12 @@ fun SettingsNavHost(
     val target = SettingsDestination.navTarget.collectAsState()
 
     // duration does not change when system setting changes, but that's rare enough to not care
-    val duration = (250 * getTransitionAnimationScale(LocalContext.current)).toInt()
-    val animation = tween<IntOffset>(durationMillis = duration)
+    val scale = getTransitionAnimationScale(LocalContext.current)
+    val slide = tween<IntOffset>((350 * scale).toInt(), easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f))
+    // pages only move a bit, and the new one appears when the old one is gone, so their texts don't overlap
+    val fadeOut = fadeOut(tween((70 * scale).toInt()))
+    val fadeIn = fadeIn(tween((200 * scale).toInt(), (70 * scale).toInt()))
+    fun offset(width: Int) = width / 6 * dir
 
     fun goBack() {
         if (!navController.popBackStack()) onClickBack()
@@ -62,10 +72,11 @@ fun SettingsNavHost(
     NavHost(
         navController = navController,
         startDestination = startDestination ?: SettingsDestination.Settings,
-        enterTransition = { slideInHorizontally(initialOffsetX = { +it * dir }, animationSpec = animation) },
-        exitTransition = { slideOutHorizontally(targetOffsetX = { -it * dir }, animationSpec = animation) },
-        popEnterTransition = { slideInHorizontally(initialOffsetX = { -it * dir }, animationSpec = animation) },
-        popExitTransition = { slideOutHorizontally(targetOffsetX = { +it * dir }, animationSpec = animation) }
+        modifier = Modifier.background(settingsBackground),
+        enterTransition = { slideInHorizontally(slide) { offset(it) } + fadeIn },
+        exitTransition = { slideOutHorizontally(slide) { -offset(it) } + fadeOut },
+        popEnterTransition = { slideInHorizontally(slide) { -offset(it) } + fadeIn },
+        popExitTransition = { slideOutHorizontally(slide) { offset(it) } + fadeOut }
     ) {
         composable(SettingsDestination.Settings) {
             MainSettingsScreen(
