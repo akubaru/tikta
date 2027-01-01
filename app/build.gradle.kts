@@ -117,6 +117,8 @@ android {
     testOptions {
         unitTests {
             isIncludeAndroidResources = true
+            // the default of 512 MB is not enough for running all tests in one process
+            all { it.maxHeapSize = "2g" }
             // XLinkTest checks third-party websites, their availability should not decide whether CI passes
             if (providers.environmentVariable("CI").isPresent)
                 all { it.filter.excludeTestsMatching("helium314.keyboard.XLinkTest") }
