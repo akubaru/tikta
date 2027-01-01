@@ -17,6 +17,7 @@ import helium314.keyboard.latin.utils.POPUP_KEYS_LABEL_DEFAULT
 import helium314.keyboard.latin.utils.POPUP_KEYS_ORDER_DEFAULT
 import helium314.keyboard.latin.utils.defaultClipboardToolbarPref
 import helium314.keyboard.latin.utils.defaultPinnedToolbarPref
+import helium314.keyboard.latin.utils.PopupTools
 import helium314.keyboard.latin.utils.defaultToolbarPref
 
 object Defaults {
@@ -184,6 +185,8 @@ object Defaults {
     const val PREF_QUICK_PIN_TOOLBAR_KEYS = false
     val PREF_PINNED_TOOLBAR_KEYS = defaultPinnedToolbarPref
     val PREF_TOOLBAR_KEYS = defaultToolbarPref
+    val PREF_COMMA_POPUP_TOOLS = PopupTools.defaultComma
+    val PREF_ENTER_POPUP_TOOLS = PopupTools.defaultEnter
     const val PREF_TOOLS_PANEL_KEYS = "" // default is in ToolsPanel
     const val PREF_AUTO_SHOW_TOOLBAR = true
     const val PREF_AUTO_HIDE_TOOLBAR = true

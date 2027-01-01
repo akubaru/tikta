@@ -16,6 +16,7 @@ import android.content.res.TypedArray;
 import android.graphics.Canvas;
 import android.graphics.Color;
 import android.graphics.Paint;
+import android.graphics.drawable.Drawable;
 import android.graphics.Paint.Align;
 import android.graphics.Typeface;
 import android.util.AttributeSet;
@@ -104,6 +105,8 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     // Key preview
     private final KeyPreviewDrawParams mKeyPreviewDrawParams;
     private final KeyPreviewChoreographer mKeyPreviewChoreographer;
+    // null if the theme has no animation for pressed keys
+    @Nullable private final KeyPressAnimation mKeyPressAnimation;
 
     // More keys keyboard
     private final Paint mBackgroundDimAlphaPaint = new Paint(); // todo: not used at all
@@ -184,6 +187,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
         mKeyPreviewDrawParams = new KeyPreviewDrawParams(mainKeyboardViewAttr);
         mKeyPreviewChoreographer = new KeyPreviewChoreographer(mKeyPreviewDrawParams);
+        mKeyPressAnimation = KeyPressAnimation.create(this);
 
         final int popupKeysKeyboardLayoutId = mainKeyboardViewAttr.getResourceId(
                 R.styleable.MainKeyboardView_popupKeysKeyboardLayout, 0);
@@ -310,6 +314,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
                 keyboard, -getPaddingLeft(), -getPaddingTop() + getVerticalCorrection());
         PointerTracker.setKeyDetector(mKeyDetector);
         mPopupKeysKeyboardCache.clear();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.onKeyboardChanged(keyboard);
 
         mSpaceKey = keyboard.getKey(Constants.CODE_SPACE);
         final int keyHeight = keyboard.mMostCommonKeyHeight - keyboard.mVerticalGap;
@@ -360,6 +365,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     @Override
     public void onKeyPressed(@NonNull final Key key, final boolean withPreview) {
         key.onPressed();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.onPressed(key);
         invalidateKey(key);
 
         final Keyboard keyboard = getKeyboard();
@@ -380,7 +386,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     }
 
     private void dismissKeyPreviewWithoutDelay(@NonNull final Key key) {
-        mKeyPreviewChoreographer.dismissKeyPreview(key);
+        mKeyPreviewChoreographer.dismissKeyPreview(key, false);
         invalidateKey(key);
     }
 
@@ -388,6 +394,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     @Override
     public void onKeyReleased(@NonNull final Key key, final boolean withAnimation) {
         key.onReleased();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.onReleased(key);
         invalidateKey(key);
         if (key.hasPreview()) {
             if (withAnimation) {
@@ -400,7 +407,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
     private void dismissKeyPreview(@NonNull final Key key) {
         if (isHardwareAccelerated()) {
-            mKeyPreviewChoreographer.dismissKeyPreview(key);
+            mKeyPreviewChoreographer.dismissKeyPreview(key, true);
         }
     }
 
@@ -473,6 +480,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
     @Override
     protected void onDetachedFromWindow() {
         super.onDetachedFromWindow();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.clear();
         mDrawingPreviewPlacerView.removeAllViews();
     }
 
@@ -699,6 +707,27 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
             }
         }
         invalidateKey(mSpaceKey);
+    }
+
+    @Override
+    protected void onDrawKey(@NonNull final Key key, @NonNull final Canvas canvas, @NonNull final Paint paint) {
+        final float scale = mKeyPressAnimation == null ? 1f : mKeyPressAnimation.getScale(key);
+        if (scale == 1f) {
+            super.onDrawKey(key, canvas, paint);
+            return;
+        }
+        canvas.save();
+        canvas.scale(scale, scale, key.getDrawX() + getPaddingLeft() + key.getDrawWidth() / 2f,
+                key.getY() + getPaddingTop() + key.getHeight() / 2f);
+        super.onDrawKey(key, canvas, paint);
+        canvas.restore();
+    }
+
+    @Override
+    protected void onDrawKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas, @NonNull final Drawable background) {
+        if (mKeyPressAnimation == null || !mKeyPressAnimation.drawBackground(key, background,
+                () -> super.onDrawKeyBackground(key, canvas, background)))
+            super.onDrawKeyBackground(key, canvas, background);
     }
 
     @Override

@@ -31,6 +31,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Colors;
 import helium314.keyboard.latin.permissions.PermissionsUtil;
+import helium314.keyboard.latin.utils.PopupTools;
 import helium314.keyboard.latin.utils.FoldableUtils;
 import helium314.keyboard.latin.utils.InputTypeUtils;
 import helium314.keyboard.latin.utils.ScriptUtils;
@@ -77,6 +78,8 @@ public class SettingsValues {
     public final boolean mShowTldPopupKeys;
     public final boolean mSpaceForLangChange;
     public final boolean mShowsEmojiKey;
+    public final List<String> mCommaPopupTools;
+    public final List<String> mEnterPopupTools;
     public final boolean mShowsDpadKey;
     public final boolean mVarToolbarDirection;
     public final boolean mUsePersonalizedDicts;
@@ -214,6 +217,8 @@ public class SettingsValues {
         mShowTldPopupKeys = prefs.getBoolean(Settings.PREF_SHOW_TLD_POPUP_KEYS, Defaults.PREF_SHOW_TLD_POPUP_KEYS);
         mSpaceForLangChange = prefs.getBoolean(Settings.PREF_SPACE_TO_CHANGE_LANG, Defaults.PREF_SPACE_TO_CHANGE_LANG);
         mShowsEmojiKey = prefs.getBoolean(Settings.PREF_SHOW_EMOJI_KEY, Defaults.PREF_SHOW_EMOJI_KEY);
+        mCommaPopupTools = PopupTools.INSTANCE.parse(prefs.getString(Settings.PREF_COMMA_POPUP_TOOLS, Defaults.INSTANCE.getPREF_COMMA_POPUP_TOOLS()));
+        mEnterPopupTools = PopupTools.INSTANCE.parse(prefs.getString(Settings.PREF_ENTER_POPUP_TOOLS, Defaults.INSTANCE.getPREF_ENTER_POPUP_TOOLS()));
         mShowsDpadKey = prefs.getBoolean(Settings.PREF_SHOW_DPAD_KEY, Defaults.PREF_SHOW_DPAD_KEY);
         mVarToolbarDirection = mToolbarMode != ToolbarMode.HIDDEN && prefs.getBoolean(Settings.PREF_VARIABLE_TOOLBAR_DIRECTION, Defaults.PREF_VARIABLE_TOOLBAR_DIRECTION);
         mUsePersonalizedDicts = prefs.getBoolean(Settings.PREF_KEY_USE_PERSONALIZED_DICTS, Defaults.PREF_KEY_USE_PERSONALIZED_DICTS);

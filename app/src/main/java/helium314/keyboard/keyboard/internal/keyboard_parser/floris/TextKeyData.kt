@@ -28,6 +28,7 @@ import helium314.keyboard.latin.settings.Settings
 import helium314.keyboard.latin.spellcheck.AndroidSpellCheckerService
 import helium314.keyboard.latin.utils.LayoutType
 import helium314.keyboard.latin.utils.Log
+import helium314.keyboard.latin.utils.PopupTools
 import helium314.keyboard.latin.utils.ToolbarKey
 import helium314.keyboard.latin.utils.toolbarKeyStrings
 
@@ -96,22 +97,22 @@ sealed interface KeyData : AbstractKeyData {
         // todo: emoji and language switch popups should actually disappear depending on current layout (including functional keys)
         //  keys could be replaced with toolbar keys, but parsing needs to be adjusted (should happen anyway...)
         private fun getCommaPopupKeys(params: KeyboardParams): List<String> {
-            val keys = mutableListOf<String>()
-            if (!params.mId.deviceLocked)
-                keys.add("!icon/clipboard_normal_key|!code/key_clipboard")
-            if (!params.mId.emojiKeyEnabled && !params.mId.element.isNumberLayout)
-                keys.add("!icon/emoji_normal_key|!code/key_emoji")
-            if (!params.mId.languageSwitchKeyEnabled && !params.mId.element.isNumberLayout && RichInputMethodManager.canSwitchLanguage())
-                keys.add("!icon/language_switch_key|!code/key_language_switch")
-            if (!params.mId.oneHandedModeEnabled && !Settings.getValues().mIsFloatingKeyboard)
-                keys.add("!icon/start_onehanded_mode_key|!code/key_toggle_onehanded")
-            if (!params.mId.deviceLocked)
-                keys.add(ToolbarKey.FLOATING.name.lowercase())
-            if (!params.mId.deviceLocked)
-                keys.add("!icon/settings_key|!code/key_settings")
+            val tools = Settings.getValues().mCommaPopupTools
+            val keys = tools.filter {
+                when (it) {
+                    "EMOJI" -> !params.mId.emojiKeyEnabled && !params.mId.element.isNumberLayout
+                    PopupTools.LANGUAGE_SWITCH -> !params.mId.languageSwitchKeyEnabled && !params.mId.element.isNumberLayout
+                            && RichInputMethodManager.canSwitchLanguage()
+                    "ONE_HANDED" -> !params.mId.oneHandedModeEnabled && !Settings.getValues().mIsFloatingKeyboard
+                    else -> true
+                } && (!params.mId.deviceLocked || PopupTools.isAllowedWhenLocked(it))
+            }.mapTo(mutableListOf()) { PopupTools.getPopupKey(it, false) }
             if (shouldShowTldPopups(params)) {
                 keys.add(",")
             }
+            // show tools selected by the user in the same order as in the settings
+            if (keys.size > 1 && tools != PopupTools.parse(PopupTools.defaultComma))
+                keys.add(0, "${Key.POPUP_KEYS_FIXED_COLUMN_ORDER}${keys.size}")
             return keys
         }
 
@@ -152,51 +153,43 @@ sealed interface KeyData : AbstractKeyData {
         }
 
         private fun getActionKeyPopupKeys(params: KeyboardParams): SimplePopups? =
-            getActionKeyPopupKeyString(params.mId)?.let { createActionPopupKeys(it, params) }
+            getActionKeyPopupKeyList(params.mId)?.let { createActionPopupKeys(it, params) }
 
-        private fun getActionKeyPopupKeyString(keyboardId: KeyboardId): String? {
-            val action = keyboardId.imeAction
-            val navigatePrev = keyboardId.navigatePrevious()
-            val navigateNext = keyboardId.navigateNext()
-            return when {
-                keyboardId.isPasswordInput -> when {
-                    navigatePrev && action == EditorInfo.IME_ACTION_NEXT -> POPUP_KEYS_NAVIGATE_PREVIOUS
-                    action == EditorInfo.IME_ACTION_NEXT -> null
-                    navigateNext && action == EditorInfo.IME_ACTION_PREVIOUS -> POPUP_KEYS_NAVIGATE_NEXT
-                    action == EditorInfo.IME_ACTION_PREVIOUS -> null
-                    navigateNext && navigatePrev -> POPUP_KEYS_NAVIGATE_PREVIOUS_NEXT
-                    navigateNext -> POPUP_KEYS_NAVIGATE_NEXT
-                    navigatePrev -> POPUP_KEYS_NAVIGATE_PREVIOUS
-                    else -> null
-                }
-                // could change definition of numbers to query a range, or have a pre-defined list, but not that crucial
-                keyboardId.element.isNumberLayout || when (keyboardId.mode) {
-                    KeyboardMode.EMAIL, KeyboardMode.DATE, KeyboardMode.TIME, KeyboardMode.DATETIME -> true
-                    else -> false
-                } -> when {
-                    action == EditorInfo.IME_ACTION_NEXT && navigatePrev -> POPUP_KEYS_NAVIGATE_PREVIOUS
-                    action == EditorInfo.IME_ACTION_NEXT -> null
-                    action == EditorInfo.IME_ACTION_PREVIOUS && navigateNext -> POPUP_KEYS_NAVIGATE_NEXT
-                    action == EditorInfo.IME_ACTION_PREVIOUS -> null
-                    navigateNext && navigatePrev -> POPUP_KEYS_NAVIGATE_PREVIOUS_NEXT
-                    navigateNext -> POPUP_KEYS_NAVIGATE_NEXT
-                    navigatePrev -> POPUP_KEYS_NAVIGATE_PREVIOUS
-                    else -> null
-                }
-                action == EditorInfo.IME_ACTION_NEXT && navigatePrev -> POPUP_KEYS_NAVIGATE_EMOJI_PREVIOUS
-                action == EditorInfo.IME_ACTION_NEXT -> POPUP_KEYS_NAVIGATE_EMOJI
-                action == EditorInfo.IME_ACTION_PREVIOUS && navigateNext -> POPUP_KEYS_NAVIGATE_EMOJI_NEXT
-                action == EditorInfo.IME_ACTION_PREVIOUS -> POPUP_KEYS_NAVIGATE_EMOJI
-                navigateNext && navigatePrev -> POPUP_KEYS_NAVIGATE_EMOJI_PREVIOUS_NEXT
-                navigateNext -> POPUP_KEYS_NAVIGATE_EMOJI_NEXT
-                navigatePrev -> POPUP_KEYS_NAVIGATE_EMOJI_PREVIOUS
-                else -> POPUP_KEYS_NAVIGATE_EMOJI
+        private fun getActionKeyPopupKeyList(keyboardId: KeyboardId): List<String>? {
+            val navigatePrevious = keyboardId.navigatePrevious() && keyboardId.imeAction != EditorInfo.IME_ACTION_PREVIOUS
+            val navigateNext = keyboardId.navigateNext() && keyboardId.imeAction != EditorInfo.IME_ACTION_NEXT
+            val isDefault = Settings.getValues().mEnterPopupTools == PopupTools.parse(PopupTools.defaultEnter)
+            // could change definition of numbers to query a range, or have a pre-defined list, but not that crucial
+            val noEmoji = keyboardId.isPasswordInput || keyboardId.element.isNumberLayout || when (keyboardId.mode) {
+                KeyboardMode.EMAIL, KeyboardMode.DATE, KeyboardMode.TIME, KeyboardMode.DATETIME -> true
+                else -> false
             }
+            if (isDefault && noEmoji && !navigatePrevious && !navigateNext) return null
+
+            val keys = Settings.getValues().mEnterPopupTools.filter {
+                when (it) {
+                    // no emoji shortcut on enter in tablet mode (like original, because bottom row always has an emoji key)
+                    // (probably not necessary, but whatever) and in emoji mode
+                    "EMOJI" -> !noEmoji && !Settings.getInstance().isTablet && keyboardId.element != KeyboardElement.EMOJI_BOTTOM_ROW
+                    "CLIPBOARD" -> keyboardId.element != KeyboardElement.CLIPBOARD_BOTTOM_ROW
+                    PopupTools.LANGUAGE_SWITCH -> RichInputMethodManager.canSwitchLanguage()
+                    "ONE_HANDED" -> !keyboardId.oneHandedModeEnabled && !Settings.getValues().mIsFloatingKeyboard
+                    else -> true
+                } && (!keyboardId.deviceLocked || PopupTools.isAllowedWhenLocked(it))
+            }.mapTo(mutableListOf()) { PopupTools.getPopupKey(it, true) }
+            if (navigatePrevious) keys.add(0, "!icon/previous_key|!code/key_action_previous")
+            if (navigateNext) keys.add("!icon/next_key|!code/key_action_next")
+            if (keys.isEmpty()) return null
+            val count = keys.size
+            if (count > 2) keys.add(0, Key.POPUP_KEYS_NEEDS_DIVIDERS)
+            // show tools in the same order as in the settings
+            if (count > 1) keys.add(0, "${Key.POPUP_KEYS_FIXED_COLUMN_ORDER}$count")
+            return keys
         }
 
-        private fun createActionPopupKeys(popupKeysDef: String, params: KeyboardParams): SimplePopups {
+        private fun createActionPopupKeys(popupKeysDef: List<String>, params: KeyboardParams): SimplePopups {
             val popupKeys = mutableListOf<String>()
-            for (popupKey in popupKeysDef.split(",")) {
+            for (popupKey in popupKeysDef) {
                 val iconPrefixRemoved = popupKey.substringAfter("!icon/")
                 if (iconPrefixRemoved == popupKey) { // i.e. there is no !icon/
                     popupKeys.add(popupKey)
@@ -211,19 +204,6 @@ sealed interface KeyData : AbstractKeyData {
                     popupKeys.add("$replacementText|${iconPrefixRemoved.substringAfter("|")}")
                 }
             }
-            // remove emoji shortcut on enter in tablet mode (like original, because bottom row always has an emoji key)
-            // (probably not necessary, but whatever) and in emoji mode
-            if ((Settings.getInstance().isTablet || params.mId.element == KeyboardElement.EMOJI_BOTTOM_ROW)
-                && popupKeys.remove("!icon/emoji_action_key|!code/key_emoji")) {
-                val i = popupKeys.indexOfFirst { it.startsWith(Key.POPUP_KEYS_FIXED_COLUMN_ORDER) }
-                if (i > -1) {
-                    val n = popupKeys[i].substringAfter(Key.POPUP_KEYS_FIXED_COLUMN_ORDER).toIntOrNull()
-                    if (n != null)
-                        popupKeys[i] = popupKeys[i].replace(n.toString(), (n - 1).toString())
-                }
-            }
-            if (params.mId.element == KeyboardElement.CLIPBOARD_BOTTOM_ROW)
-                popupKeys.remove("!icon/clipboard_action_key|!code/key_clipboard")
             return SimplePopups(popupKeys)
         }
 
@@ -249,14 +229,6 @@ sealed interface KeyData : AbstractKeyData {
                     && params.mId.subtype.layouts[LayoutType.FUNCTIONAL] != "functional_keys_tablet"
                     && (params.mId.mode == KeyboardMode.URL || params.mId.mode == KeyboardMode.EMAIL))
 
-        // could make arrays right away, but they need to be copied anyway as popupKeys arrays are modified when creating KeyParams
-        private const val POPUP_KEYS_NAVIGATE_PREVIOUS = "!icon/previous_key|!code/key_action_previous,!icon/clipboard_action_key|!code/key_clipboard"
-        private const val POPUP_KEYS_NAVIGATE_NEXT = "!icon/clipboard_action_key|!code/key_clipboard,!icon/next_key|!code/key_action_next"
-        private const val POPUP_KEYS_NAVIGATE_PREVIOUS_NEXT = "!fixedColumnOrder!3,!needsDividers!,!icon/previous_key|!code/key_action_previous,!icon/clipboard_action_key|!code/key_clipboard,!icon/next_key|!code/key_action_next"
-        private const val POPUP_KEYS_NAVIGATE_EMOJI_PREVIOUS = "!fixedColumnOrder!3,!needsDividers!,!icon/previous_key|!code/key_action_previous,!icon/clipboard_action_key|!code/key_clipboard,!icon/emoji_action_key|!code/key_emoji"
-        private const val POPUP_KEYS_NAVIGATE_EMOJI = "!icon/clipboard_action_key|!code/key_clipboard,!icon/emoji_action_key|!code/key_emoji"
-        private const val POPUP_KEYS_NAVIGATE_EMOJI_NEXT = "!fixedColumnOrder!3,!needsDividers!,!icon/clipboard_action_key|!code/key_clipboard,!icon/emoji_action_key|!code/key_emoji,!icon/next_key|!code/key_action_next"
-        private const val POPUP_KEYS_NAVIGATE_EMOJI_PREVIOUS_NEXT = "!fixedColumnOrder!4,!needsDividers!,!icon/previous_key|!code/key_action_previous,!icon/clipboard_action_key|!code/key_clipboard,!icon/emoji_action_key|!code/key_emoji,!icon/next_key|!code/key_action_next"
     }
 
     /** get the label, but also considers code, which can't be set separately for popup keys and thus goes into the label */

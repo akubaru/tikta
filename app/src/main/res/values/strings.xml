@@ -1440,4 +1440,18 @@ New dictionary:
     <string name="theme_more">More options</string>
     <string name="theme_icons">Icons</string>
     <string name="theme_background">Background</string>
+    <!-- Setting for the tools shown when holding the comma key -->
+    <string name="comma_popup_tools">Comma key tools</string>
+    <string name="comma_popup_tools_summary">Hold the comma key, then slide to a tool</string>
+    <!-- Setting for the tools shown when holding the enter key -->
+    <string name="enter_popup_tools">Enter key tools</string>
+    <string name="enter_popup_tools_summary">Hold the enter key, then slide to a tool</string>
+    <!-- Number of selected tools, and the maximum -->
+    <string name="popup_tools_count">%1$d of %2$d selected</string>
+    <string name="popup_tools_full">%1$d of %2$d selected. Remove one to add another.</string>
+    <string name="popup_tools_add">Add tools</string>
+    <string name="popup_tools_none">No tools</string>
+    <!-- Shown below a selected tool -->
+    <string name="popup_tools_has_key">Hidden while it has its own key</string>
+    <string name="popup_tools_needs_language">Needs a second language</string>
 </resources>

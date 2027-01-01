@@ -30,6 +30,7 @@ import helium314.keyboard.settings.dialogs.ToolbarKeysCustomizer
 import helium314.keyboard.settings.initPreview
 import helium314.keyboard.settings.preferences.EditToolbarPreference
 import helium314.keyboard.settings.preferences.ListPreference
+import helium314.keyboard.settings.preferences.PopupToolsPreference
 import helium314.keyboard.settings.preferences.Preference
 import helium314.keyboard.settings.preferences.ReorderSwitchPreference
 import helium314.keyboard.settings.preferences.SwitchPreference
@@ -59,6 +60,8 @@ fun ToolbarScreen(
             else -> null
         },
         if (clipboardToolbarVisible) Settings.PREF_CLIPBOARD_TOOLBAR_KEYS else null,
+        Settings.PREF_COMMA_POPUP_TOOLS,
+        Settings.PREF_ENTER_POPUP_TOOLS,
         if (clipboardToolbarVisible) Settings.PREF_TOOLBAR_CUSTOM_KEY_CODES else null,
         if (toolbarMode == ToolbarMode.EXPANDABLE) Settings.PREF_QUICK_PIN_TOOLBAR_KEYS else null,
         if (toolbarMode == ToolbarMode.EXPANDABLE) Settings.PREF_AUTO_SHOW_TOOLBAR else null,
@@ -104,6 +107,12 @@ fun createToolbarSettings(context: Context) = listOf(
     Setting(context, Settings.PREF_CLIPBOARD_TOOLBAR_KEYS, R.string.clipboard_toolbar_keys) {
         val keys = Defaults.PREF_CLIPBOARD_TOOLBAR_KEYS.filterBackgroundGatheringToolbarKeys(LocalContext.current.prefs())
         ReorderSwitchPreference(it, keys)
+    },
+    Setting(context, Settings.PREF_COMMA_POPUP_TOOLS, R.string.comma_popup_tools, R.string.comma_popup_tools_summary) {
+        PopupToolsPreference(it, Defaults.PREF_COMMA_POPUP_TOOLS)
+    },
+    Setting(context, Settings.PREF_ENTER_POPUP_TOOLS, R.string.enter_popup_tools, R.string.enter_popup_tools_summary) {
+        PopupToolsPreference(it, Defaults.PREF_ENTER_POPUP_TOOLS)
     },
     Setting(context, Settings.PREF_TOOLBAR_CUSTOM_KEY_CODES, R.string.customize_toolbar_key_codes) {
         var showDialog by rememberSaveable { mutableStateOf(false) }

@@ -591,4 +591,14 @@
     <string name="theme_more">Opsi lain</string>
     <string name="theme_icons">Ikon</string>
     <string name="theme_background">Latar belakang</string>
+    <string name="comma_popup_tools">Alat tombol koma</string>
+    <string name="comma_popup_tools_summary">Tahan tombol koma, lalu geser ke salah satu alat</string>
+    <string name="enter_popup_tools">Alat tombol enter</string>
+    <string name="enter_popup_tools_summary">Tahan tombol enter, lalu geser ke salah satu alat</string>
+    <string name="popup_tools_count">%1$d dari %2$d dipilih</string>
+    <string name="popup_tools_full">%1$d dari %2$d dipilih. Hapus satu untuk menambah yang lain.</string>
+    <string name="popup_tools_add">Tambah alat</string>
+    <string name="popup_tools_none">Tanpa alat</string>
+    <string name="popup_tools_has_key">Disembunyikan karena sudah punya tombol sendiri</string>
+    <string name="popup_tools_needs_language">Perlu bahasa kedua</string>
 </resources>

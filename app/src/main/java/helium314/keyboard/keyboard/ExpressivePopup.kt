@@ -253,7 +253,8 @@ class ExpressivePopup(private val view: PopupKeysKeyboardView) {
         private val CONTENT_INTERPOLATOR = OvershootInterpolator(2f)
         private val EXIT_INTERPOLATOR = PathInterpolator(0.3f, 0f, 1f, 1f)
 
-        private fun animationsEnabled() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
+        @JvmStatic
+        fun animationsEnabled() = Build.VERSION.SDK_INT < Build.VERSION_CODES.O || ValueAnimator.areAnimatorsEnabled()
 
         fun contrastingColor(background: Int): Int {
             // one of white and black is always enough

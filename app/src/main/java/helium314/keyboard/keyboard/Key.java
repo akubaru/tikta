@@ -128,7 +128,7 @@ public class Key implements Comparable<Key> {
     public static final String POPUP_KEYS_AUTO_COLUMN_ORDER = "!autoColumnOrder!";
     public static final String POPUP_KEYS_FIXED_COLUMN_ORDER = "!fixedColumnOrder!";
     public static final String POPUP_KEYS_HAS_LABELS = "!hasLabels!";
-    private static final String POPUP_KEYS_NEEDS_DIVIDERS = "!needsDividers!";
+    public static final String POPUP_KEYS_NEEDS_DIVIDERS = "!needsDividers!";
     private static final String POPUP_KEYS_NO_PANEL_AUTO_POPUP_KEY = "!noPanelAutoPopupKey!";
 
     /** Background type that represents different key background visual than normal one. */
@@ -942,11 +942,18 @@ public class Key implements Comparable<Key> {
         } else {
             background = keyBackground;
         }
+        setBackgroundState(background, mPressed || mLocked);
+        return background;
+    }
+
+    public final void setBackgroundState(@NonNull final Drawable background, final boolean pressed) {
         final KeyBackgroundState backgroundState = isLayoutSwitchKey() && hasFunctionalBackground()
                 ? KeyBackgroundState.LAYOUT_SWITCH : KeyBackgroundState.STATES[mBackgroundType];
-        final int[] state = backgroundState.getState(mPressed || mLocked);
-        background.setState(state);
-        return background;
+        background.setState(backgroundState.getState(pressed));
+    }
+
+    public final boolean isLocked() {
+        return mLocked;
     }
 
     public final boolean hasActionKeyPopups() {

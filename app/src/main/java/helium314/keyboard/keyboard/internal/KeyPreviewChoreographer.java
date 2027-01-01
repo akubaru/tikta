@@ -6,10 +6,14 @@
 
 package helium314.keyboard.keyboard.internal;
 
+import android.animation.TimeInterpolator;
 import android.content.Context;
 import android.view.View;
 import android.view.ViewGroup;
+import android.view.animation.AccelerateInterpolator;
+import android.view.animation.OvershootInterpolator;
 
+import helium314.keyboard.keyboard.ExpressivePopup;
 import helium314.keyboard.keyboard.Key;
 import helium314.keyboard.latin.common.ColorType;
 import helium314.keyboard.latin.common.Colors;
@@ -35,6 +39,13 @@ public final class KeyPreviewChoreographer {
 
     private final KeyPreviewDrawParams mParams;
 
+    private static final float ENTER_SCALE = 0.6f;
+    private static final long ENTER_DURATION = 160;
+    private static final TimeInterpolator ENTER_INTERPOLATOR = new OvershootInterpolator(2f);
+    private static final float EXIT_SCALE = 0.7f;
+    private static final long EXIT_DURATION = 90;
+    private static final TimeInterpolator EXIT_INTERPOLATOR = new AccelerateInterpolator();
+
     public KeyPreviewChoreographer(final KeyPreviewDrawParams params) {
         mParams = params;
     }
@@ -59,7 +70,7 @@ public final class KeyPreviewChoreographer {
         return mShowingKeyPreviewViews.containsKey(key);
     }
 
-    public void dismissKeyPreview(final Key key) {
+    public void dismissKeyPreview(final Key key, final boolean withAnimation) {
         if (key == null) {
             return;
         }
@@ -70,16 +81,44 @@ public final class KeyPreviewChoreographer {
         // Dismiss preview
         mShowingKeyPreviewViews.remove(key);
         keyPreviewView.setTag(null);
+        if (withAnimation && isAnimated() && keyPreviewView.isAttachedToWindow()) {
+            // the view can be used for other keys when the animation is finished
+            keyPreviewView.animate().scaleX(EXIT_SCALE).scaleY(EXIT_SCALE).alpha(0f).setDuration(EXIT_DURATION)
+                    .setInterpolator(EXIT_INTERPOLATOR).withEndAction(() -> recycle(keyPreviewView)).start();
+        } else {
+            keyPreviewView.animate().cancel();
+            recycle(keyPreviewView);
+        }
+    }
+
+    private void recycle(final KeyPreviewView keyPreviewView) {
         keyPreviewView.setVisibility(View.INVISIBLE);
         mFreeKeyPreviewViews.add(keyPreviewView);
+    }
+
+    private static boolean isAnimated() {
+        return ExpressivePopup.isExpressive() && ExpressivePopup.animationsEnabled();
     }
 
     public void placeAndShowKeyPreview(final Key key, final KeyboardIconsSet iconsSet,
             final KeyDrawParams drawParams, final int fullKeyboardViewWidth, final int[] keyboardOrigin,
             final ViewGroup placerView) {
+        final boolean wasShowing = isShowingKeyPreview(key);
         final KeyPreviewView keyPreviewView = getKeyPreviewView(key, placerView);
         placeKeyPreview(key, keyPreviewView, iconsSet, drawParams, fullKeyboardViewWidth, keyboardOrigin);
         showKeyPreview(key, keyPreviewView);
+        if (!wasShowing) animateAppearance(keyPreviewView);
+    }
+
+    /** grows out of the key in Expressive style */
+    private static void animateAppearance(final KeyPreviewView keyPreviewView) {
+        final boolean animate = isAnimated() && keyPreviewView.isAttachedToWindow();
+        keyPreviewView.setAlpha(1f);
+        keyPreviewView.setScaleX(animate ? ENTER_SCALE : 1f);
+        keyPreviewView.setScaleY(animate ? ENTER_SCALE : 1f);
+        if (animate)
+            keyPreviewView.animate().scaleX(1f).scaleY(1f).setDuration(ENTER_DURATION)
+                    .setInterpolator(ENTER_INTERPOLATOR).withEndAction(null).start();
     }
 
     private void placeKeyPreview(Key key, KeyPreviewView keyPreviewView, KeyboardIconsSet iconsSet,
