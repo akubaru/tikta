@@ -18,6 +18,7 @@ import android.view.MotionEvent;
 import android.view.View;
 
 import androidx.annotation.NonNull;
+import androidx.annotation.Nullable;
 
 import helium314.keyboard.accessibility.AccessibilityUtils;
 import helium314.keyboard.accessibility.PopupKeysKeyboardAccessibilityDelegate;
@@ -27,6 +28,7 @@ import helium314.keyboard.latin.R;
 import helium314.keyboard.latin.RichInputMethodManager;
 import helium314.keyboard.latin.common.Constants;
 import helium314.keyboard.latin.common.CoordinateUtils;
+import helium314.keyboard.latin.suggestions.MoreSuggestionsView;
 import kotlin.Unit;
 import kotlin.jvm.functions.Function1;
 
@@ -48,6 +50,10 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
 
     private int mActivePointerId;
 
+    /** null if the style is not Expressive */
+    @Nullable
+    final ExpressivePopup mExpressive;
+
     protected PopupKeysKeyboardAccessibilityDelegate mAccessibilityDelegate;
 
     public PopupKeysKeyboardView(final Context context, final AttributeSet attrs) {
@@ -63,6 +69,38 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         popupKeysKeyboardViewAttr.recycle();
         mKeyDetector = new PopupKeysDetector(getResources().getDimension(
                 R.dimen.config_popup_keys_keyboard_slide_allowance));
+        mExpressive = this instanceof MoreSuggestionsView ? null : ExpressivePopup.create(this);
+    }
+
+    @Override
+    protected void onDrawBelowKeys(@NonNull final Canvas canvas) {
+        if (mExpressive != null) mExpressive.drawHighlight(canvas);
+    }
+
+    @Override
+    @Nullable
+    protected Integer getForegroundColor(@NonNull final Key key) {
+        // also called in the constructor of the superclass
+        return mExpressive == null ? null : (Integer) mExpressive.foreground(key);
+    }
+
+    @Override
+    protected void onDrawKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas, @NonNull final Drawable background) {
+        // there is one highlight for all keys instead
+        if (mExpressive == null) super.onDrawKeyBackground(key, canvas, background);
+    }
+
+    @Override
+    public void invalidateKey(@Nullable final Key key) {
+        // the highlight can be on multiple keys
+        if (mExpressive != null) invalidateAllKeys();
+        else super.invalidateKey(key);
+    }
+
+    @Override
+    public void removeFromParent() {
+        if (mExpressive != null && isShowingInParent()) mExpressive.animateRemoval();
+        PopupKeysPanel.super.removeFromParent();
     }
 
     @Override
@@ -80,6 +118,15 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
     @Override
     protected void onDrawKeyTopVisuals(@NonNull final Key key, @NonNull final Canvas canvas,
             @NonNull final Paint paint, @NonNull final KeyDrawParams params) {
+        if (mExpressive != null) {
+            final float scale = mExpressive.contentScale(key);
+            if (key.isSpacer() || scale <= 0) return;
+            canvas.save();
+            canvas.scale(scale, scale, key.getDrawWidth() / 2f, key.getHeight() / 2f);
+            super.onDrawKeyTopVisuals(key, canvas, paint, params);
+            canvas.restore();
+            return;
+        }
         if (!key.isSpacer() || !(key instanceof PopupKeysKeyboard.PopupKeyDivider)
                 || mDivider == null) {
             super.onDrawKeyTopVisuals(key, canvas, paint, params);
@@ -147,8 +194,9 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         // The coordinates of panel's left-top corner in parentView's coordinate system.
         // We need to consider background drawable paddings.
         final int x = pointX - getDefaultCoordX() - container.getPaddingLeft() - getPaddingLeft();
+        final int margin = mExpressive == null ? 0 : (int) (4 * getResources().getDisplayMetrics().density);
         final int y = pointY - container.getMeasuredHeight() + container.getPaddingBottom()
-                + getPaddingBottom();
+                + (mExpressive == null ? getPaddingBottom() : -margin);
 
         parentView.getLocationInWindow(mCoordinates);
         final int containerY = y + CoordinateUtils.y(mCoordinates);
@@ -156,7 +204,7 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
 
         // This is needed for cases where there's also a text popup above this keyboard
         final int panelMaxX = parentView.getMeasuredWidth() - getMeasuredWidth();
-        var panelFinalX = Math.max(0, Math.min(panelMaxX, x));
+        var panelFinalX = Math.max(0, Math.min(panelMaxX - margin, Math.max(margin, x)));
         var center = panelFinalX + getMeasuredWidth() / 2;
         var layoutGravity = center < pointX - getKeyboard().mMostCommonKeyWidth / 2?
                         Gravity.RIGHT : center > pointX + getKeyboard().mMostCommonKeyWidth / 2? Gravity.LEFT : Gravity.CENTER_HORIZONTAL;
@@ -179,6 +227,7 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
         mOriginX = panelFinalX;
         mOriginY = y + container.getPaddingTop() + (int) getY();
         controller.onShowPopupKeysPanel(this);
+        if (mExpressive != null) mExpressive.onShow(pointX - panelFinalX);
         final PopupKeysKeyboardAccessibilityDelegate accessibilityDelegate = mAccessibilityDelegate;
         if (accessibilityDelegate != null
                 && AccessibilityUtils.Companion.getInstance().isAccessibilityEnabled()) {
@@ -255,6 +304,7 @@ public class PopupKeysKeyboardView extends KeyboardView implements PopupKeysPane
             return newKey;
         }
         // A new key is detected.
+        if (mExpressive != null) mExpressive.select(newKey);
         if (oldKey != null) {
             updateReleaseKeyGraphics(oldKey);
             invalidateKey(oldKey);

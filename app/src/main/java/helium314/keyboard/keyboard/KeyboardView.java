@@ -242,6 +242,7 @@ public class KeyboardView extends View {
             onDrawKeyboard(canvas);
             return;
         }
+        if (getWidth() == 0 || getHeight() == 0) return; // no layout yet, buffer can't be created
 
         final boolean bufferNeedsUpdates = mInvalidateAllKeys || !mInvalidatedKeys.isEmpty();
         if (bufferNeedsUpdates || mOffscreenBuffer == null) {
@@ -279,6 +280,15 @@ public class KeyboardView extends View {
         }
     }
 
+    /** called after drawing the background, if all keys are drawn */
+    protected void onDrawBelowKeys(@NonNull final Canvas canvas) {}
+
+    /** color for label and icon of the key, or null to use the default color */
+    @Nullable
+    protected Integer getForegroundColor(@NonNull final Key key) {
+        return null;
+    }
+
     private void onDrawKeyboard(@NonNull final Canvas canvas) {
         final Keyboard keyboard = getKeyboard();
         if (keyboard == null) {
@@ -300,6 +310,7 @@ public class KeyboardView extends View {
                 canvas.drawColor(Color.BLACK, PorterDuff.Mode.CLEAR);
                 background.draw(canvas);
             }
+            onDrawBelowKeys(canvas);
             // Draw all keys.
             for (final Key key : keyboard.getSortedKeys()) {
                 onDrawKey(key, canvas, paint);
@@ -429,6 +440,8 @@ public class KeyboardView extends View {
             if (key.isEnabled()) {
                 if (StringUtilsKt.isEmoji(label))
                     paint.setColor(key.selectTextColor(params) | 0xFF000000); // ignore alpha for emojis (though actually color isn't applied anyway and we could just set white)
+                else if (getForegroundColor(key) != null)
+                    paint.setColor(getForegroundColor(key));
                 else if (key.hasActionKeyBackground())
                     paint.setColor(mColors.get(ColorType.ACTION_KEY_ICON));
                 else if (this instanceof EmojiPageKeyboardView)
@@ -657,7 +670,10 @@ public class KeyboardView extends View {
     }
 
     private void setKeyIconColor(Key key, Drawable icon, Keyboard keyboard) {
-        if (key.hasActionKeyBackground()) {
+        final Integer foreground = getForegroundColor(key);
+        if (foreground != null) {
+            icon.setColorFilter(foreground, PorterDuff.Mode.SRC_IN);
+        } else if (key.hasActionKeyBackground()) {
             mColors.setColor(icon, ColorType.ACTION_KEY_ICON);
         } else if (hasSpecialForeground(key)) {
             icon.setColorFilter(mColors.getFunctionalKeyForeground(), PorterDuff.Mode.SRC_IN);

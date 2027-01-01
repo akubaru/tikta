@@ -288,11 +288,14 @@ public final class PopupKeysKeyboard extends Keyboard {
                         R.dimen.config_popup_keys_keyboard_key_horizontal_padding)
                         + (key.hasLabelsInPopupKeys()
                                 ? mParams.mAbsolutePopupKeyWidth * LABEL_PADDING_RATIO : 0.0f);
-                keyWidth = getMaxKeyWidth(key, mParams.mAbsolutePopupKeyWidth, padding, paintToMeasure);
+                final int width = getMaxKeyWidth(key, mParams.mAbsolutePopupKeyWidth, padding, paintToMeasure);
                 rowHeight = keyboard.mMostCommonKeyHeight;
+                keyWidth = hasRoundIcons(key)
+                        ? ExpressivePopup.getIconKeyWidth(width, rowHeight, key.getPopupKeys().length, keyboard.mId.getWidth())
+                        : width;
             }
             final int dividerWidth;
-            if (key.needsDividersInPopupKeys()) {
+            if (key.needsDividersInPopupKeys() && !hasRoundIcons(key)) {
                 dividerWidth = (int)(keyWidth * DIVIDER_RATIO);
             } else {
                 dividerWidth = 0;
@@ -321,6 +324,14 @@ public final class PopupKeysKeyboard extends Keyboard {
                 }
             }
             return maxWidth;
+        }
+
+        private static boolean hasRoundIcons(final Key key) {
+            if (!ExpressivePopup.isExpressive()) return false;
+            for (final PopupKeySpec spec : key.getPopupKeys()) {
+                if (spec.mIconName != null) return true;
+            }
+            return false;
         }
 
         @Override

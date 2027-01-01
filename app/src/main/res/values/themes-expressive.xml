@@ -17,6 +17,7 @@
         <item name="suggestionStripViewStyle">@style/SuggestionStripView.Expressive</item>
         <item name="popupKeysKeyboardStyle">@style/PopupKeysKeyboard.Expressive</item>
         <item name="popupKeysKeyboardViewStyle">@style/PopupKeysKeyboardView.Expressive</item>
+        <item name="popupKeysKeyboardViewForActionStyle">@style/PopupKeysKeyboardView.Expressive</item>
         <item name="suggestionWordStyle">@style/SuggestionWord.Expressive</item>
         <!-- round key shape, the other shapes are applied on top of the theme -->
         <item name="expressiveKeyRadius">14dp</item>
@@ -27,6 +28,7 @@
         <item name="expressiveVerticalGap">4.0%p</item>
         <item name="expressivePressedFunctionalKeyRadius">14dp</item>
         <item name="expressivePanelRadius">16dp</item>
+        <item name="expressivePopupRadius">28dp</item>
         <item name="expressiveHintPadding">5dp</item>
     </style>
 
@@ -92,6 +94,7 @@
         <item name="expressiveAccentedKeyRadius">500dp</item>
         <item name="expressivePressedAccentedKeyRadius">10dp</item>
         <item name="expressivePanelRadius">12dp</item>
+        <item name="expressivePopupRadius">20dp</item>
         <item name="expressiveHintPadding">4dp</item>
         <item name="expressiveVerticalGap">5.0%p</item>
     </style>
@@ -105,6 +108,7 @@
         <item name="expressiveVerticalGap">4.0%p</item>
         <item name="expressivePressedFunctionalKeyRadius">16dp</item>
         <item name="expressivePanelRadius">12dp</item>
+        <item name="expressivePopupRadius">16dp</item>
         <item name="expressiveHintPadding">4dp</item>
     </style>
 
@@ -117,6 +121,7 @@
         <item name="expressiveVerticalGap">4.0%p</item>
         <item name="expressivePressedFunctionalKeyRadius">8dp</item>
         <item name="expressivePanelRadius">4dp</item>
+        <item name="expressivePopupRadius">6dp</item>
         <item name="expressiveHintPadding">3dp</item>
     </style>
 
