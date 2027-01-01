@@ -188,7 +188,7 @@ public final class MainKeyboardView extends KeyboardView implements DrawingProxy
 
         mKeyPreviewDrawParams = new KeyPreviewDrawParams(mainKeyboardViewAttr);
         mKeyPreviewChoreographer = new KeyPreviewChoreographer(mKeyPreviewDrawParams);
-        mKeyPressAnimation = KeyPressAnimation.create(this);
+        mKeyPressAnimation = KeyPressAnimation.create(this, 4);
 
         final int popupKeysKeyboardLayoutId = mainKeyboardViewAttr.getResourceId(
                 R.styleable.MainKeyboardView_popupKeysKeyboardLayout, 0);

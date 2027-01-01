@@ -71,6 +71,14 @@ import androidx.compose.ui.text.input.VisualTransformation
 import androidx.compose.ui.text.intl.Locale
 import androidx.compose.ui.text.intl.LocaleList
 import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.RectangleShape
+import androidx.compose.ui.unit.TextUnit
+import helium314.keyboard.keyboard.ExpressivePopup
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -123,6 +131,7 @@ class EmojiSearchActivity : ComponentActivity() {
     private var keyWidth by Delegates.notNull<Float>()
     private var keyHeight by Delegates.notNull<Float>()
     private var firstKey: Key? = null
+    private var nothingFound by mutableStateOf(false)
     private var pressedKey: Key? = null
     private var imeVisible = false
     private var imeClosed = false
@@ -140,6 +149,7 @@ class EmojiSearchActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         init()
         enableEdgeToEdge()
+        val expressive = ExpressivePopup.isExpressive()
         setContent {
             LocalContext.current.setTheme(KeyboardTheme.getKeyboardTheme(this).mStyleId)
             Surface(modifier = Modifier.fillMaxSize(), color = Color(0x80000000)) {
@@ -150,7 +160,9 @@ class EmojiSearchActivity : ComponentActivity() {
                 ) {
                     val localDensity = LocalDensity.current
                     var heightPx by remember { mutableIntStateOf(0) }
-                    Column(modifier = Modifier.wrapContentHeight().background(Color(colors.get(ColorType.MAIN_BACKGROUND)))
+                    Column(modifier = Modifier.wrapContentHeight()
+                        .clip(if (expressive) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RectangleShape)
+                        .background(Color(colors.get(ColorType.MAIN_BACKGROUND)))
                         .clickable(false) {}.onGloballyPositioned {
                             val bottom = it.localToScreen(Offset(0f, it.size.height.toFloat())).y.toInt()
                             imeVisible = bottom < screenHeight - 100
@@ -172,38 +184,52 @@ class EmojiSearchActivity : ComponentActivity() {
                             heightDp = with(localDensity) { it.size.height.toDp() }
                         }) {
                         val fontFamily = remember { KeyboardTypeface.customFontFamily() }
-                        Row(modifier = Modifier.fillMaxWidth().height(30.dp)) {
-                            IconButton(onClick = { cancel() }) {
-                                Icon(painter = painterResource(R.drawable.ic_arrow_back),
-                                    stringResource(R.string.spoken_description_action_previous),
-                                    tint = Color(colors.get(ColorType.EMOJI_KEY_TEXT)))
+                        if (!expressive)
+                            Row(modifier = Modifier.fillMaxWidth().height(30.dp)) {
+                                IconButton(onClick = { cancel() }) {
+                                    Icon(painter = painterResource(R.drawable.ic_arrow_back),
+                                        stringResource(R.string.spoken_description_action_previous),
+                                        tint = Color(colors.get(ColorType.EMOJI_KEY_TEXT)))
+                                }
+                                Text(text = stringResource(R.string.emoji_search_title), fontSize = 18.sp,
+                                    fontFamily = fontFamily,
+                                    color = Color(colors.get(ColorType.EMOJI_KEY_TEXT)),
+                                    modifier = Modifier.fillMaxWidth().align(Alignment.CenterVertically))
                             }
-                            Text(text = stringResource(R.string.emoji_search_title), fontSize = 18.sp,
-                                fontFamily = fontFamily,
-                                color = Color(colors.get(ColorType.EMOJI_KEY_TEXT)),
-                                modifier = Modifier.fillMaxWidth().align(Alignment.CenterVertically))
-                        }
+
                         key(emojiPageKeyboardView) {
-                            AndroidView({ emojiPageKeyboardView }, modifier = Modifier.wrapContentHeight().fillMaxWidth())
+                            Box(contentAlignment = Alignment.Center) {
+                                AndroidView({ emojiPageKeyboardView }, modifier = Modifier.wrapContentHeight().fillMaxWidth()
+                                    .padding(top = if (expressive) 8.dp else 0.dp))
+                                if (expressive && nothingFound)
+                                    Text(stringResource(R.string.emoji_search_nothing_found), fontFamily = fontFamily,
+                                        color = Color(colors.get(ColorType.EMOJI_KEY_TEXT)))
+                            }
                         }
                         val focusRequester = remember { FocusRequester() }
                         var text by remember { mutableStateOf(TextFieldValue(searchText, selection = TextRange(searchText.length))) }
-                        val textFieldColors = TextFieldDefaults.colors().copy(
+                        val defaultColors = TextFieldDefaults.colors()
+                        val textFieldColors = defaultColors.copy(
+                            unfocusedIndicatorColor = if (expressive) Color.Transparent else defaultColors.unfocusedIndicatorColor,
                             unfocusedContainerColor = Color(colors.get(ColorType.EMOJI_SEARCH_BACKGROUND)),
                             unfocusedTextColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             cursorColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             unfocusedLeadingIconColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             unfocusedTrailingIconColor = Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)),
                             unfocusedPlaceholderColor = lerp(Color(colors.get(ColorType.EMOJI_SEARCH_BACKGROUND)),
-                                Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)), 0.5f))
+                                Color(colors.get(ColorType.EMOJI_SEARCH_TEXT)), if (expressive) 0.75f else 0.5f))
                         CompositionLocalProvider(
                             LocalTextSelectionColors provides textFieldColors.textSelectionColors,
                             LocalTextStyle provides LocalTextStyle.current.copy(fontFamily = fontFamily),
                         ) {
                             BasicTextField(
                                 value = text,
-                                modifier = Modifier.fillMaxWidth().heightIn(20.dp, 30.dp).focusRequester(focusRequester),
-                                textStyle = TextStyle(fontFamily = fontFamily, textDirection = TextDirection.Content, color = textFieldColors.unfocusedTextColor),
+                                modifier = Modifier.fillMaxWidth()
+                                    .then(if (expressive) Modifier.padding(horizontal = 12.dp, vertical = 8.dp).height(48.dp)
+                                        else Modifier.heightIn(20.dp, 30.dp))
+                                    .focusRequester(focusRequester),
+                                textStyle = TextStyle(fontFamily = fontFamily, textDirection = TextDirection.Content,
+                                    fontSize = if (expressive) 16.sp else TextUnit.Unspecified, color = textFieldColors.unfocusedTextColor),
                                 onValueChange = {
                                     text = it
                                     search(it.text)
@@ -222,6 +248,7 @@ class EmojiSearchActivity : ComponentActivity() {
                                 TextFieldDefaults.DecorationBox(
                                     value = text.text,
                                     colors = textFieldColors,
+                                    shape = if (expressive) CircleShape else TextFieldDefaults.shape,
 
                                     /**
                                      * This is the reason for not using [androidx.compose.material3.TextField],
@@ -230,14 +257,22 @@ class EmojiSearchActivity : ComponentActivity() {
                                     contentPadding = PaddingValues(2.dp),
                                     visualTransformation = VisualTransformation.None,
                                     innerTextField = it,
-                                    placeholder = { Text(stringResource(R.string.search_field_placeholder), fontFamily = fontFamily) },
-                                    leadingIcon = { SearchIcon() },
-                                    trailingIcon = {
+                                    placeholder = { Text(stringResource(if (expressive) R.string.emoji_search_title else R.string.search_field_placeholder),
+                                        fontFamily = fontFamily) },
+                                    leadingIcon = {
+                                        if (expressive)
+                                            IconButton(onClick = { cancel() }) {
+                                                Icon(painterResource(R.drawable.ic_expressive_arrow_back),
+                                                    stringResource(R.string.spoken_description_action_previous))
+                                            }
+                                        else SearchIcon()
+                                    },
+                                    trailingIcon = if (expressive && text.text.isEmpty()) null else {{
                                         IconButton(onClick = {
                                             text = TextFieldValue()
                                             search("")
                                         }) { CloseIcon(cancel) }
-                                    },
+                                    }},
                                     singleLine = true,
                                     enabled = true,
                                     interactionSource = MutableInteractionSource(),
@@ -366,6 +401,7 @@ class EmojiSearchActivity : ComponentActivity() {
             if (firstKey == null) firstKey = key
         }
         emojiPageKeyboardView.invalidate()
+        nothingFound = firstKey == null && text.isNotBlank()
 
         searchText = text
         firstSearchDone = true

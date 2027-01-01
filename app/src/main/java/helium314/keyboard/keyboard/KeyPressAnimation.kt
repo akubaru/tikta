@@ -14,7 +14,7 @@ import kotlin.math.min
  *  Changes shape, color and size of pressed keys smoothly in Expressive style.
  *  This is only about drawing, input never waits for it.
  */
-class KeyPressAnimation(private val view: MainKeyboardView) {
+class KeyPressAnimation(private val view: KeyboardView, shrinkDp: Int) {
     private class Press(val key: Key) {
         val spring = Spring(0f, STIFFNESS, DAMPING)
     }
@@ -22,7 +22,7 @@ class KeyPressAnimation(private val view: MainKeyboardView) {
     // The keyboard often changes while a key is pressed, e.g. after the first letter of a sentence.
     // So keys are identified by position.
     private val presses = HashMap<Long, Press>()
-    private val shrink = 4.dpToPx(view.resources).toFloat()
+    private val shrink = shrinkDp.dpToPx(view.resources).toFloat()
     private var lastFrame = 0L
     private var running = false
     private val frame = Runnable { onFrame() }
@@ -155,7 +155,7 @@ class KeyPressAnimation(private val view: MainKeyboardView) {
 
         /** returns null if the keys should have the look of the theme */
         @JvmStatic
-        fun create(view: MainKeyboardView): KeyPressAnimation? =
-            if (ExpressivePopup.isExpressive()) KeyPressAnimation(view) else null
+        fun create(view: KeyboardView, shrinkDp: Int): KeyPressAnimation? =
+            if (ExpressivePopup.isExpressive()) KeyPressAnimation(view, shrinkDp) else null
     }
 }

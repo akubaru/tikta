@@ -1459,4 +1459,6 @@ New dictionary:
     <string name="typing_animation_expressive">Expressive</string>
     <!-- Typing animation without smooth changes -->
     <string name="typing_animation_simple">Simple</string>
+    <!-- Shown if the emoji search has no result -->
+    <string name="emoji_search_nothing_found">No matching emoji</string>
 </resources>

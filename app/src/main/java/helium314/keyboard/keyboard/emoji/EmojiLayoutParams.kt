@@ -12,6 +12,7 @@ import androidx.viewpager2.widget.ViewPager2
 import helium314.keyboard.keyboard.internal.KeyboardParams
 import helium314.keyboard.latin.R
 import helium314.keyboard.latin.settings.Settings
+import helium314.keyboard.keyboard.ExpressivePopup
 import helium314.keyboard.latin.utils.ResourceUtils
 
 internal class EmojiLayoutParams(res: Resources) {
@@ -34,7 +35,8 @@ internal class EmojiLayoutParams(res: Resources) {
         val rowCount = KeyboardParams.DEFAULT_KEYBOARD_ROWS + if (sv.mShowsNumberRow) 1 else 0
         bottomRowKeyboardHeight = (defaultKeyboardHeight - bottomPadding - topPadding) / rowCount - keyVerticalGap / 2
 
-        val pageIdHeight = res.getDimension(R.dimen.config_emoji_category_page_id_height)
+        val pageIdHeight = res.getDimension(R.dimen.config_emoji_category_page_id_height) *
+            if (ExpressivePopup.isExpressive()) 2 else 1 // needs some height to look round
         emojiCategoryPageIdViewHeight = pageIdHeight.toInt()
         val offset = 1.25f * res.displayMetrics.density * sv.mKeyboardHeightScale // like ClipboardLayoutParams
         val emojiListHeight = defaultKeyboardHeight - bottomRowKeyboardHeight - bottomPadding + (offset.toInt())

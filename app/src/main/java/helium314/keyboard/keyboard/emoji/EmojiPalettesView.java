@@ -6,6 +6,7 @@
 
 package helium314.keyboard.keyboard.emoji;
 
+import androidx.annotation.Nullable;
 import java.util.HashMap;
 import java.util.Map;
 
@@ -196,6 +197,7 @@ public final class EmojiPalettesView extends LinearLayout
     private final Colors mColors;
     private final EmojiLayoutParams mEmojiLayoutParams;
     private LinearLayout mTabStrip;
+    @Nullable private ExpressiveEmojiTabs mExpressiveTabs;
     private EmojiCategoryPageIndicatorView mEmojiCategoryPageIndicatorView;
     private KeyboardActionListener mKeyboardActionListener = KeyboardActionListener.EMPTY_LISTENER;
     private final EmojiCategory mEmojiCategory;
@@ -237,10 +239,11 @@ public final class EmojiPalettesView extends LinearLayout
 
     private void addTab(LinearLayout host, EmojiCategory.Category category) {
         final ImageView iconView = new ImageView(getContext());
-        mColors.setBackground(iconView, ColorType.STRIP_BACKGROUND);
+        if (mExpressiveTabs == null) mColors.setBackground(iconView, ColorType.STRIP_BACKGROUND); // would cover the highlight
         mColors.setColor(iconView, ColorType.EMOJI_CATEGORY);
         iconView.setScaleType(ImageView.ScaleType.CENTER);
-        iconView.setImageResource(mEmojiCategory.getCategoryTabIcon(category));
+        final int expressiveIcon = ExpressiveEmojiTabs.getIcon(getContext(), category);
+        iconView.setImageResource(expressiveIcon != 0 ? expressiveIcon : mEmojiCategory.getCategoryTabIcon(category));
         iconView.setContentDescription(mEmojiCategory.getAccessibilityDescription(category));
         iconView.setTag(category);
         host.addView(iconView);
@@ -262,6 +265,7 @@ public final class EmojiPalettesView extends LinearLayout
         mEmojiCategory.initialize();
         mTabStrip = (LinearLayout) KeyboardSwitcher.getInstance().getEmojiTabStrip();
         if (Settings.getValues().isSecondaryStripVisible()) {
+            mExpressiveTabs = ExpressiveEmojiTabs.create(mTabStrip);
             for (EmojiCategory.CategoryProperties properties : mEmojiCategory.getShownCategories()) {
                 addTab(mTabStrip, properties.getCategory());
             }
@@ -456,6 +460,10 @@ public final class EmojiPalettesView extends LinearLayout
                 View old = mTabStrip.findViewWithTag(oldCategory);
                 View current = mTabStrip.findViewWithTag(category);
 
+                if (mExpressiveTabs != null) {
+                    mExpressiveTabs.select(current);
+                    return;
+                }
                 if (old instanceof ImageView)
                     Settings.getValues().mColors.setColor((ImageView) old, ColorType.EMOJI_CATEGORY);
                 if (current instanceof ImageView)

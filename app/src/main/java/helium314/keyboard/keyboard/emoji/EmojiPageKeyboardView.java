@@ -6,6 +6,9 @@
 
 package helium314.keyboard.keyboard.emoji;
 
+import android.graphics.drawable.Drawable;
+import android.graphics.Canvas;
+import helium314.keyboard.keyboard.KeyPressAnimation;
 import android.annotation.SuppressLint;
 import android.content.Context;
 import android.content.res.TypedArray;
@@ -70,6 +73,9 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
         public void onRemoveRecentsKey(final Key key) {}
     };
 
+    // null if the theme has no animation for pressed keys
+    @Nullable private final KeyPressAnimation mKeyPressAnimation;
+
     private EmojiViewCallback mEmojiViewCallback = EMPTY_EMOJI_VIEW_CALLBACK;
     private final KeyDetector mKeyDetector = new KeyDetector();
     private KeyboardAccessibilityDelegate<EmojiPageKeyboardView> mAccessibilityDelegate;
@@ -101,6 +107,7 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
             final int defStyle) {
         super(context, attrs, defStyle);
         mHandler = new Handler();
+        mKeyPressAnimation = KeyPressAnimation.create(this, 10);
 
         mPopupKeysPlacerView = new FrameLayout(context, attrs);
 
@@ -173,6 +180,7 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
         super.setKeyboard(keyboard);
         mKeyDetector.setKeyboard(keyboard, 0 /* correctionX */, 0 /* correctionY */);
         mPopupKeysKeyboardCache.clear();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.clear(); // the view is used for different pages
         if (AccessibilityUtils.Companion.getInstance().isAccessibilityEnabled()) {
             if (mAccessibilityDelegate == null) {
                 mAccessibilityDelegate = new KeyboardAccessibilityDelegate<>(this, mKeyDetector);
@@ -363,6 +371,7 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
 
     void callListenerOnReleaseKey(final Key releasedKey, final boolean withKeyRegistering) {
         releasedKey.onReleased();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.onReleased(releasedKey);
         invalidateKey(releasedKey);
         if (withKeyRegistering) {
             mEmojiViewCallback.onReleaseKey(releasedKey);
@@ -372,6 +381,7 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
     void callListenerOnPressKey(final Key pressedKey) {
         mPendingKeyDown = null;
         pressedKey.onPressed();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.onPressed(pressedKey);
         invalidateKey(pressedKey);
         mEmojiViewCallback.onPressKey(pressedKey);
     }
@@ -476,6 +486,33 @@ public final class EmojiPageKeyboardView extends KeyboardView implements
         mLastX = x;
         mLastY = y;
         return true;
+    }
+
+    @Override
+    protected void onDrawKey(@NonNull final Key key, @NonNull final Canvas canvas, @NonNull final Paint paint) {
+        final float scale = mKeyPressAnimation == null ? 1f : mKeyPressAnimation.getScale(key);
+        if (scale == 1f) {
+            super.onDrawKey(key, canvas, paint);
+            return;
+        }
+        canvas.save();
+        canvas.scale(scale, scale, key.getDrawX() + getPaddingLeft() + key.getDrawWidth() / 2f,
+                key.getY() + getPaddingTop() + key.getHeight() / 2f);
+        super.onDrawKey(key, canvas, paint);
+        canvas.restore();
+    }
+
+    @Override
+    protected void onDrawKeyBackground(@NonNull final Key key, @NonNull final Canvas canvas, @NonNull final Drawable background) {
+        if (mKeyPressAnimation == null || !mKeyPressAnimation.drawBackground(key, background,
+                () -> super.onDrawKeyBackground(key, canvas, background)))
+            super.onDrawKeyBackground(key, canvas, background);
+    }
+
+    @Override
+    protected void onDetachedFromWindow() {
+        super.onDetachedFromWindow();
+        if (mKeyPressAnimation != null) mKeyPressAnimation.clear();
     }
 
     private void disallowParentInterceptTouchEvent(final boolean disallow) {

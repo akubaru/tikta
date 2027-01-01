@@ -6,6 +6,7 @@
 
 package helium314.keyboard.keyboard.emoji;
 
+import helium314.keyboard.keyboard.ExpressivePopup;
 import android.content.Context;
 import android.graphics.Canvas;
 import android.graphics.Paint;
@@ -57,6 +58,16 @@ public final class EmojiCategoryPageIndicatorView extends View {
         final float top = 0.0f;
         final float right = Math.min(left + unitWidth, width);
         final float bottom = height * BOTTOM_MARGIN_RATIO;
+        if (ExpressivePopup.isExpressive()) {
+            final float radius = height / 2;
+            final int alpha = mPaint.getAlpha();
+            mPaint.setAntiAlias(true);
+            mPaint.setAlpha(alpha / 6);
+            canvas.drawRoundRect(leftPadding + height, top, width + leftPadding - height, bottom, radius, radius, mPaint);
+            mPaint.setAlpha(alpha);
+            canvas.drawRoundRect(left + leftPadding + height, top, right + leftPadding - height, bottom, radius, radius, mPaint);
+            return;
+        }
         canvas.drawRect(left + leftPadding, top, right + leftPadding, bottom, mPaint);
     }
 }
