@@ -34,9 +34,11 @@ See the [HeliBoard README](README-HeliBoard.md) for the full list.
 
 ## Installation
 
-1. Open the [Actions](https://github.com/akubaru/tikta/actions/workflows/tikta-apk.yml) page and select the latest successful **Tikta APK** run. Downloading requires a GitHub account.
-2. Download the **Tikta-APK** artifact and extract the ZIP file.
-3. Install the APK on your device, then open Tikta and follow the setup steps.
+1. Open the [Releases](https://github.com/akubaru/tikta/releases) page and download the APK of the newest version.
+2. Open the APK on your device (Android 5.0 or newer) to install it. Android may ask you to allow installing from this source.
+3. Open Tikta and follow the setup steps.
+
+New versions can be installed over the old one, settings are kept. APKs of the latest changes are available in the [Actions](https://github.com/akubaru/tikta/actions/workflows/tikta-apk.yml) page, which requires a GitHub account.
 
 Tikta uses its own application ID, so it can be installed alongside HeliBoard.
 
