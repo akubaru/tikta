@@ -658,8 +658,9 @@ class DictionaryFacilitatorImpl : DictionaryFacilitator {
             return dictGroups?.firstOrNull { it.locale == locale }
         }
 
-        private fun getUsedLocales(mainLocale: Locale, context: Context): Collection<Locale> {
-            val locales = hashSetOf(mainLocale)
+        internal fun getUsedLocales(mainLocale: Locale, context: Context): Collection<Locale> {
+            // needs to keep the order: the first locale is used as main locale, see isForLocale
+            val locales = linkedSetOf(mainLocale)
             // adding secondary locales is a bit tricky since they depend on the subtype
             // but usually this is called with the selected subtype locale
             val selectedSubtype = SubtypeSettings.getSelectedSubtype(context.prefs())

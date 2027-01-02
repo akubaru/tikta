@@ -85,6 +85,9 @@
         android:subtypeLocale="hy" />
     <subtype
         android:label="@string/subtype_generic"
+        android:subtypeLocale="in" />
+    <subtype
+        android:label="@string/subtype_generic"
         android:subtypeLocale="it" />
     <subtype
         android:label="@string/subtype_generic"
